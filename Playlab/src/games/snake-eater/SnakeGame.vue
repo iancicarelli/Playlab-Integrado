@@ -6,50 +6,22 @@
 </template>
 
 <script setup>
-import { onMounted, onBeforeUnmount, defineProps, defineEmits } from 'vue'
+import { onMounted, onBeforeUnmount } from 'vue'
 import createPhaserGame from './core/Game'
 import GameSnakeHUD from './components/GameSnakeHUD.vue'
 
 const props = defineProps({
-  controller: {
-    type: String,
-    default: 'keyboard'
-  }
+  /** Control ya iniciado. Lo apaga quien lo creó: sigue activo al reiniciar la partida. */
+  control: { type: Object, required: true },
 })
 
-const emit = defineEmits(['voice-direction', 'voice-listening'])
 let gameInstance = null
 
-function handleVoiceDirection(event) {
-  emit('voice-direction', event.detail)
-}
-
-function handleVoiceListening(event) {
-  emit('voice-listening', event.detail)
-}
-
 onMounted(() => {
-  gameInstance = createPhaserGame('snake-game', {
-    gameData: { controllerType: props.controller }
-  })
-
-  if (props.controller === 'voice') {
-    window.addEventListener('voice-direction', handleVoiceDirection)
-    window.addEventListener('voice-listening', handleVoiceListening)
-  }
+  gameInstance = createPhaserGame('snake-game', props.control)
 })
 
-onBeforeUnmount(() => {
-  if (gameInstance) {
-    gameInstance.destroy(true)
-    gameInstance = null
-  }
-
-  if (props.controller === 'voice') {
-    window.removeEventListener('voice-direction', handleVoiceDirection)
-    window.removeEventListener('voice-listening', handleVoiceListening)
-  }
-})
+onBeforeUnmount(() => gameInstance.destroy(true))
 </script>
 
 <style scoped>

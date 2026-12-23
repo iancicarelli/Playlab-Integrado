@@ -18,8 +18,7 @@ export default class MenuScene extends Phaser.Scene {
       color: '#0f0'
     }).setOrigin(0.5);
 
-    const controllerType = this.registry.get('controllerType') || 'keyboard';
-    const empezar = () => this.scene.start('GameScene', { controllerType });
+    const empezar = () => this.scene.start('GameScene');
 
     this.input.keyboard.once('keydown-ENTER', empezar);
 

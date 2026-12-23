@@ -96,6 +96,16 @@ describe('ControlTeclado', () => {
     expect(avisos).toEqual(['arriba+', 'arriba-'])
   })
 
+  it('informa las acciones en curso', () => {
+    const control = new ControlTeclado(ventana)
+    registrar(control)
+    presionar('ArrowUp')
+    expect(control.enCurso).toEqual(['arriba'])
+
+    soltar('ArrowUp')
+    expect(control.enCurso).toEqual([])
+  })
+
   it('termina la acción si la ventana pierde el foco', () => {
     const avisos = registrar(new ControlTeclado(ventana))
     presionar('Space')
@@ -222,6 +232,21 @@ describe('ControlTactil', () => {
     expect(elemento.style.touchAction).toBe('none')
 
     control.detener()
+    expect(elemento.style.touchAction).toBe('pan-y')
+  })
+})
+
+describe('dos controles táctiles a la vez', () => {
+  it.each([
+    ['primero el más antiguo', [0, 1]],
+    ['primero el más nuevo', [1, 0]],
+  ])('el desplazamiento vuelve al detener ambos: %s', (_, orden) => {
+    const controles = [new ControlTactil(elemento, ventana), new ControlTactil(elemento, ventana)]
+    controles.forEach((c) => c.iniciar())
+    controles[orden[0]].detener()
+    expect(elemento.style.touchAction).toBe('none')
+
+    controles[orden[1]].detener()
     expect(elemento.style.touchAction).toBe('pan-y')
   })
 })

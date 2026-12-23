@@ -1,7 +1,6 @@
 import Phaser from 'phaser'
 import Snake from '../../entities/Snake'
 import Apple from '../../entities/Apple'
-import crearControl from '../../controllers/crearControl'
 import ScoreService from '../../services/ScoreService'
 import { GRID_SIZE, GRID_COLS, GRID_ROWS } from '../../utils/constants'
 import SnakeRenderer from '../../entities/SnakeRenderer'
@@ -40,8 +39,7 @@ export default class GameScene extends Phaser.Scene {
     this.load.audio('background_music', backgroundkMusic)
   }
 
-  init(data) {
-    this.controllerType = data.controllerType || 'keyboard'
+  init() {
     window.dispatchEvent(new Event('snake-game-reset'))
   }
 
@@ -94,12 +92,15 @@ export default class GameScene extends Phaser.Scene {
   }
 
   setupControl() {
-    this.control = crearControl(this.controllerType)
-    this.control.alActuar(({ nombre, fase }) => {
-      const direccion = DIRECCIONES[nombre]
-      if (direccion && fase === 'inicio') this.snake.setDirection(direccion)
+    const control = this.registry.get('control')
+    const girar = (nombre) => {
+      if (DIRECCIONES[nombre]) this.snake.setDirection(DIRECCIONES[nombre])
+    }
+    // El jugador puede tener el gesto hecho o la tecla presionada antes de empezar
+    control.enCurso.forEach(girar)
+    this.dejarDeActuar = control.alActuar(({ nombre, fase }) => {
+      if (fase === 'inicio') girar(nombre)
     })
-    this.control.iniciar()
   }
 
   checkCollisions() {
@@ -176,11 +177,11 @@ export default class GameScene extends Phaser.Scene {
   }
 
   handleRestart = () => {
-    this.scene.restart({ controllerType: this.controllerType })
+    this.scene.restart()
   }
 
   gameOver() {
-    this.control.detener()
+    this.dejarDeActuar()
     this.scene.pause()
     this.backgroundMusic.stop()
 
@@ -192,7 +193,7 @@ export default class GameScene extends Phaser.Scene {
     this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.limpiar)
     this.events.off(Phaser.Scenes.Events.DESTROY, this.limpiar)
     window.removeEventListener('snake-restart-game', this.handleRestart)
-    this.control.detener()
+    this.dejarDeActuar()
   }
 
   render() {

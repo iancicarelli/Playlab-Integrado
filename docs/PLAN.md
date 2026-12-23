@@ -27,9 +27,9 @@ propio sitio. Falta probar con manos reales (2.2).
 
 ## Para la sesión que implementa
 
-**Avance**: 1.1 y 1.2 hechas (commit `6cc5dc3`), 1.3 (`db10c4e`) y 1.4 (`ae67342`, su mensaje dice
-«fase 1.5»), con el flujo en verde. 2.1 implementada, sin commit: falta el visto bueno del dueño.
-Después **sigue la 2.2**.
+**Avance**: fase 1 hecha (`6cc5dc3`, `db10c4e` y `ae67342`, cuyo mensaje dice «fase 1.5») y 2.1 hecha
+(`54a90db`). 2.2, 2.3 y 2.4 implementadas, sin commit: falta el visto bueno del dueño y su prueba con
+manos y voz reales en `/controles`. Después **sigue la 3.1**.
 
 1. Leer `CLAUDE.md` y este plan. Una subfase por vez; mostrar el resultado y esperar el visto bueno.
 2. Los commits los hace solo el dueño.
@@ -62,9 +62,18 @@ Notas de la **2.1** (2026-12-23):
 - Táctil: `accion` se avisa al levantar el dedo o tras 200 ms quieto, para no confundirla con el
   inicio de un deslizamiento, y termina si el dedo se desliza. UFO y Dino necesitarán respuesta
   inmediata: agregar una opción sin deslizamiento al migrarlos (4.1 y 4.2).
-- `AdaptadorDireccion` consulta la dirección cada 75 ms. Los módulos de la 2.2 y 2.3 deben avisar solo
-  gestos estables, para que los intermedios no llenen la cola de giros de Snake.
 - El tablero de Snake se reduce para caber en el teléfono; antes se recortaba.
+
+Notas de la **2.2 a 2.4** (2026-12-23):
+- MediaPipe envía métricas de uso a Google y pide el consentimiento del usuario. Se bloquean en el
+  worker de gestos, comprobado durante más de un minuto.
+- Gestos probados con las fotos públicas de MediaPipe como cámara simulada: puño, palma, índice,
+  victoria y pulgar arriba; con poca luz, mucha luz, de lejos y en espejo. Pulgar abajo y «te quiero»
+  no se han probado.
+- El modelo (8,4 MB) está en el repo, en `src/controles/gestos/`. El `.wasm` sale del paquete npm.
+- La voz por palabras depende del navegador: no funciona en Firefox y Chrome la procesa en sus
+  servidores. El volumen se analiza en el dispositivo; lo usarán Dino y UFO (4.1 y 4.2).
+- Dino y UFO siguen dejando encendidos la cámara y el micrófono hasta su migración.
 
 ## Arquitectura objetivo
 
@@ -124,7 +133,7 @@ Simon, consola con botones de colores y guante gigante (reemplaza la pizarra).
 
 ## Fase 2 · Controles compartidos
 
-- **2.1 Contrato de entrada.** Interfaz común (`iniciar`, `alActuar`, `detener`) y teclado + táctil.
+- **2.1 Contrato de entrada.** ✅ 2026-12-23. Interfaz común (`iniciar`, `alActuar`, `detener`) y teclado + táctil.
   *Listo cuando*: Snake se juega con flechas y deslizando el dedo.
 - **2.2 Gestos.** Módulo único de cámara con MediaPipe, archivos servidos desde el sitio y vista
   previa con la mano dibujada. Probar con manos reales, distinta luz y ambas manos.

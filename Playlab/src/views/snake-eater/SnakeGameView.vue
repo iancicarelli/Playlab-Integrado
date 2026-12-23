@@ -9,158 +9,73 @@
             Menú
         </button>
 
-        <!-- Indicador de control por voz -->
-        <div v-if="controllerType === 'voice'" class="absolute top-6 right-6 flex flex-col items-center space-y-2 z-10">
-            <div :class="[
-                'w-14 h-14 rounded-full flex items-center justify-center shadow-lg transition-all duration-300',
-                isListening ? 'bg-red-500 animate-pulse' : 'bg-gray-500'
-            ]">
-                🎤
-            </div>
-            <p class="text-sm text-white font-semibold">
-                {{ currentDirectionLabel }}
-            </p>
-        </div>
-
-        <!-- Indicador de control por gestos -->
-        <div v-if="controllerType === 'gesture'"
-            class="absolute top-6 right-6 flex flex-col items-center space-y-2 z-20">
-            <!-- Vista de camara -->
-            <div class="relative border-2 border-lime-500 rounded-xl overflow-hidden shadow-lg">
-                <video ref="gestureVideo" autoplay playsinline muted class="w-58 h-35 object-cover"></video>
-
-                <!-- Overlay con gesto detectado -->
-                <div v-if="gestureDirection"
-                    class="absolute bottom-0 left-0 right-0 bg-black/60 text-lg py-1 text-center font-semibold">
-                    {{ gestureEmoji }} {{ gestureDirectionLabel }}
+        <template v-if="estado === 'listo'">
+            <!-- Indicador de control por voz -->
+            <div v-if="tipo === 'voice'" class="absolute top-6 right-6 flex flex-col items-center space-y-2 z-10">
+                <div
+                    class="w-14 h-14 rounded-full flex items-center justify-center shadow-lg bg-red-500 animate-pulse">
+                    🎤
                 </div>
+                <p class="text-sm text-white font-semibold">
+                    {{ ETIQUETAS[ultimaDireccion] ?? 'Esperando comando...' }}
+                </p>
             </div>
-        </div>
 
+            <!-- Vista de la cámara -->
+            <VistaCamara v-if="tipo === 'gesture'" :control="control" :etiquetas="ETIQUETAS_GESTOS"
+                class="absolute! top-6 right-6 z-20 w-40 border-2 border-lime-500 rounded-xl shadow-lg" />
 
-        <!-- Contenedor del juego -->
-        <SnakeGame class="border-4 border-lime-500" :controller="controllerType" @voice-direction="handleVoiceDirection"
-            @voice-listening="handleVoiceListening" />
+            <SnakeGame class="border-4 border-lime-500" :control="control" />
+        </template>
+
+        <PanelControl v-else-if="estado !== 'detenido'" class="relative z-10" :estado="estado" :error="error"
+            :tipo="tipo" @reintentar="reintentar" @teclado="jugarConTeclado" />
     </div>
 </template>
 
-<script>
+<script setup>
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import PanelControl from '@/components/PanelControl.vue'
+import VistaCamara from '@/components/VistaCamara.vue'
+import { useControl } from '@/composables/useControl'
+import crearControl from '@/games/snake-eater/crearControl'
 import SnakeGame from '@/games/snake-eater/SnakeGame.vue'
 
-export default {
-    name: 'SnakeGameView',
-    components: { SnakeGame },
-    data() {
-        return {
-            controllerType: this.$route.query.control || 'keyboard',
-            // --- Voice ---
-            currentDirection: null,
-            isListening: false,
-            // --- Gesture ---
-            isCameraActive: false,
-            gestureDirection: null,
-        }
-    },
-    computed: {
-        // === VOICE ===
-        currentDirectionLabel() {
-            const map = {
-                up: '⬆️ Arriba',
-                down: '⬇️ Abajo',
-                left: '⬅️ Izquierda',
-                right: '➡️ Derecha',
-            }
-            return this.currentDirection
-                ? map[this.currentDirection]
-                : 'Esperando comando...'
-        },
-
-        // === GESTURE ===
-        cameraStatusLabel() {
-            return this.isCameraActive ? 'Cámara activa' : 'Cámara inactiva'
-        },
-        gestureDirectionLabel() {
-            const map = {
-                up: 'Arriba',
-                down: 'Abajo',
-                left: 'Izquierda',
-                right: 'Derecha',
-            }
-            return map[this.gestureDirection] || ''
-        },
-        gestureEmoji() {
-            const map = {
-                up: '✋',
-                down: '✊',
-                left: '✌️',
-                right: '👆',
-            }
-            return map[this.gestureDirection] || ''
-        },
-    },
-    mounted() {
-        // === Eventos de voz ===
-        window.addEventListener('voice-direction', this.onVoiceDirection)
-        window.addEventListener('voice-listening', this.onVoiceListening)
-
-        // === Eventos de gestos ===
-        window.addEventListener('gesture-listening', this.onGestureCamera)
-        window.addEventListener('gesture-direction', this.onGestureDirection)
-        if (this.controllerType === 'gesture') {
-            this.$nextTick(() => {
-                this.setupGestureCameraFeed()
-            })
-        }
-    },
-    beforeUnmount() {
-        window.removeEventListener('voice-direction', this.onVoiceDirection)
-        window.removeEventListener('voice-listening', this.onVoiceListening)
-        window.removeEventListener('gesture-listening', this.onGestureCamera)
-        window.removeEventListener('gesture-direction', this.onGestureDirection)
-        // Desactivar camara si esta activa
-        const videoEl = this.$refs.gestureVideo
-        if (videoEl && videoEl.srcObject) {
-            const stream = videoEl.srcObject
-            stream.getTracks().forEach(track => track.stop())
-            videoEl.srcObject = null
-        }
-    },
-    methods: {
-        goBack() {
-            this.$router.push({ name: 'snake-eater' })
-        },
-
-        // === Control por voz ===
-        handleVoiceDirection(dir) {
-            this.currentDirection = dir
-        },
-        handleVoiceListening(state) {
-            this.isListening = state
-        },
-        onVoiceDirection(e) {
-            this.currentDirection = e.detail
-        },
-        onVoiceListening(e) {
-            this.isListening = e.detail
-        },
-
-        // === Control por gestos ===
-        onGestureCamera(e) {
-            this.isCameraActive = e.detail
-        },
-        onGestureDirection(e) {
-            this.gestureDirection = e.detail
-        },
-        async setupGestureCameraFeed() {
-            try {
-                const stream = await navigator.mediaDevices.getUserMedia({ video: true })
-                this.$refs.gestureVideo.srcObject = stream
-            } catch (err) {
-                console.error('No se pudo acceder a la cámara:', err)
-            }
-        },
-    }
+const ETIQUETAS = {
+    arriba: '⬆️ Arriba',
+    abajo: '⬇️ Abajo',
+    izquierda: '⬅️ Izquierda',
+    derecha: '➡️ Derecha',
 }
+const ETIQUETAS_GESTOS = {
+    palma: 'Arriba',
+    puno: 'Abajo',
+    victoria: 'Izquierda',
+    indice: 'Derecha',
+}
+
+const route = useRoute()
+const router = useRouter()
+const { control, estado, error, usar, reintentar } = useControl()
+const tipo = computed(() => route.query.control || 'keyboard')
+const ultimaDireccion = ref(null)
+
+watch(
+    tipo,
+    (nuevoTipo) => {
+        ultimaDireccion.value = null
+        usar(crearControl(nuevoTipo))
+        control.value.alActuar(({ nombre, fase }) => {
+            if (fase === 'inicio') ultimaDireccion.value = nombre
+        })
+    },
+    { immediate: true },
+)
+
+// Cambia la dirección para que recargar la página conserve la elección
+const jugarConTeclado = () => router.replace({ query: { control: 'keyboard' } })
+const goBack = () => router.push({ name: 'snake-eater' })
 </script>
 
 <style scoped>

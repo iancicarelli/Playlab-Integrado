@@ -43,16 +43,21 @@ Cada juego resuelve por su cuenta motor, controles, HUD y fin de partida:
 |---|---|---|---|---|
 | Dino Rush | `games/dino-rush/DinoGestureRush.vue` | p5 1.4.0 (CDN) | MediaPipe Hands | volumen del micrófono |
 | UFO Evader | `games/ufo-evader/UfoEvader.vue` | p5 0.9.0 (CDN) | MediaPipe Hands | volumen del micrófono |
-| Snake Eater | `games/snake-eater/` | Phaser 4 (npm) | MediaPipe Hands | Web Speech API (`es-ES`) |
+| Snake Eater | `games/snake-eater/` | Phaser 4 (npm) | `controles/gestos` | `controles/voz` (palabras) |
 | Simon Gesture | `games/simon-gesture/Logic/` | p5 1.9.3 (CDN) | Teachable Machine (remoto) | no tiene |
 
 - Simon se juega solo con manos. Su modelo actual clasifica la imagen completa, por eso se rehará con
   detección de manos (`docs/PLAN.md`, 4.3).
 - `src/controles/` tiene el contrato común de entrada (`iniciar`, `alActuar`, `detener`; ver
-  `Control.js`), el teclado y el táctil. Por ahora solo lo usa Snake; su voz y sus gestos pasan por
-  `AdaptadorDireccion.js`, temporal hasta la 2.2 y 2.3.
-- Snake tiene la mejor separación (`controllers/`, `entities/`, `core/scenes/`).
-  Phaser se comunica con Vue mediante eventos en `window` (`snake-game-over`, `voice-direction`…).
+  `Control.js`), teclado, táctil, gestos (`ControlGestos`), palabras (`ControlPalabras`) y volumen
+  (`ControlVolumen`). Por ahora solo lo usa Snake.
+- En los componentes se usan con `useControl()`, que apaga cámara y micrófono al salir. Un control
+  nuevo con cámara o micrófono extiende `ControlConDispositivo` y registra en la sesión lo que abre.
+- MediaPipe Tasks Vision corre en un worker (`trabajadorGestos.js`) que bloquea toda petición externa:
+  la biblioteca envía métricas a Google y no tiene opción para evitarlo. No importarla fuera de ahí.
+- `/controles` (solo con `npm run dev`) es un banco de pruebas de todos los controles.
+- Snake tiene la mejor separación (`entities/`, `core/scenes/`). Recibe el control ya iniciado y se
+  comunica con Vue mediante eventos en `window` (`snake-game-over`, `snake-restart-game`…).
 - Las pantallas de bienvenida están en `src/views/<juego>/`. El control elegido viaja en la URL:
   `?control=` (`keyboard`, `voice` o `gesture`).
 - `src/games/catalogo.js` es la única lista de juegos: de ahí salen la portada, el ranking, las rutas

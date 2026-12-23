@@ -4,8 +4,8 @@ import MenuScene from './scenes/MenuScene'
 import GameScene from './scenes/GameScene'
 import { GAME_WIDTH, GAME_HEIGHT } from '../utils/constants'
 
-export default function createPhaserGame(containerId, configOverrides = {}) {
-  const baseConfig = {
+export default function createPhaserGame(containerId, control) {
+  const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: containerId,
     width: GAME_WIDTH,
@@ -17,16 +17,9 @@ export default function createPhaserGame(containerId, configOverrides = {}) {
     },
     scene: [BootScene, MenuScene, GameScene],
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  }
-
-  const game = new Phaser.Game({
-    ...baseConfig,
-    ...configOverrides,
   })
 
-  if (configOverrides.gameData?.controllerType) {
-    game.registry.set('controllerType', configOverrides.gameData.controllerType)
-  }
+  game.registry.set('control', control)
 
   return game
 }

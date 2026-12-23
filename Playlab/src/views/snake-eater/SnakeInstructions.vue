@@ -36,6 +36,7 @@
                     </ul>
                     <p class="mt-3">
                         Asegúrate de permitir acceso al micrófono en tu navegador.
+                        Según el navegador, el audio puede procesarse en los servidores de su fabricante.
                     </p>
                 </div>
 

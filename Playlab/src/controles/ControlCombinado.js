@@ -12,6 +12,7 @@ export default class ControlCombinado extends Control {
   }
 
   iniciar() {
+    if (this.estado !== 'detenido') return
     for (const control of this.#controles) {
       control.alActuar(({ nombre, fase }) => {
         if (fase === 'inicio') this.empezar(nombre, control)
@@ -19,6 +20,7 @@ export default class ControlCombinado extends Control {
       })
       control.iniciar()
     }
+    this.cambiarEstado('listo')
   }
 
   detener() {

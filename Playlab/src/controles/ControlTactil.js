@@ -3,6 +3,24 @@ import Control from './Control'
 const DISTANCIA_DESLIZAR = 24 // px
 const ESPERA_MANTENER = 200 // ms
 
+// Elementos bloqueados: puede haber dos controles activos a la vez (el del juego y el del menú) y
+// detenerse en cualquier orden. El valor original vuelve cuando termina el último.
+const bloqueos = new WeakMap()
+
+function bloquearDesplazamiento(elemento) {
+  const bloqueo = bloqueos.get(elemento) ?? { usos: 0, previo: elemento.style.touchAction }
+  bloqueo.usos++
+  bloqueos.set(elemento, bloqueo)
+  elemento.style.touchAction = 'none'
+}
+
+function liberarDesplazamiento(elemento) {
+  const bloqueo = bloqueos.get(elemento)
+  if (--bloqueo.usos > 0) return
+  bloqueos.delete(elemento)
+  elemento.style.touchAction = bloqueo.previo
+}
+
 /**
  * Deslizar da una dirección y tocar da 'accion'.
  *
@@ -18,7 +36,6 @@ export default class ControlTactil extends Control {
   #ventana
   #escucha = null
   #dedos = new Map() // pointerId -> { x, y, nombre, espera }
-  #touchActionPrevio = ''
 
   constructor(elemento = document.documentElement, ventana = window) {
     super()
@@ -37,15 +54,15 @@ export default class ControlTactil extends Control {
     this.#ventana.addEventListener('blur', () => this.#olvidarTodos(), { signal })
 
     // Evita que la página se desplace o haga zoom al deslizar
-    this.#touchActionPrevio = this.#elemento.style.touchAction
-    this.#elemento.style.touchAction = 'none'
+    bloquearDesplazamiento(this.#elemento)
+    this.cambiarEstado('listo')
   }
 
   detener() {
     if (this.#escucha) {
       this.#escucha.abort()
       this.#escucha = null
-      this.#elemento.style.touchAction = this.#touchActionPrevio
+      liberarDesplazamiento(this.#elemento)
     }
     this.#olvidarTodos()
     super.detener()

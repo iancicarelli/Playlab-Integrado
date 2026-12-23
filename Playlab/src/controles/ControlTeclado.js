@@ -30,6 +30,7 @@ export default class ControlTeclado extends Control {
     this.#ventana.addEventListener('keyup', (e) => this.#alSoltar(e), { signal })
     // Sin foco no llega el keyup: la acción quedaría pegada
     this.#ventana.addEventListener('blur', () => this.terminarTodo(), { signal })
+    this.cambiarEstado('listo')
   }
 
   detener() {
