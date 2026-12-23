@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta de Playlab</title>
+<meta name="claude:search" content="Maqueta visual de Playlab, un portal de cuatro minijuegos arcade en pixel art que se controlan con la mano, la voz o el teclado. Muestra la portada con cuatro máquinas animadas, una partida jugable de Dino Rush, la versión de teléfono y las piezas del estilo: paleta, guante, letras y botones.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Pixelify+Sans:wght@500;700&family=Press+Start+2P&display=swap">
+<style>
+:root{color-scheme:dark;--noche0:#0d0b1e;--noche1:#1a1633;--noche2:#2b2350;--noche3:#443872;--lavanda:#a796d6;--hueso:#f6ecd8;--arena:#d9c3a0;--rojo:#e0453f;--rojo-osc:#a32036;--ambar:#ffb648;--amarillo:#ffe27a;
+--titulo:'Pixelify Sans','Trebuchet MS',sans-serif;--marcador:'Press Start 2P',monospace;--texto:'Atkinson Hyperlegible',Verdana,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--noche0);color:var(--hueso);font:17px/1.55 var(--texto);overflow-x:clip}
+canvas{display:block;image-rendering:pixelated}
+h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
+h1,h2,h3{font-family:var(--titulo);font-weight:700;line-height:1.05;text-wrap:balance}
+h2{font-size:clamp(30px,4vw,44px)}h3{font-size:24px}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--amarillo);outline-offset:3px}
+.nota{color:var(--lavanda);font-size:15px}
+.centro{width:min(1180px,100%);margin-inline:auto}
+.banda{padding:clamp(40px,6vw,76px) max(4vw,16px)}
+/* barra de la maqueta, no es parte del producto */
+.guia{position:sticky;top:0;z-index:5;display:flex;gap:20px;overflow-x:auto;padding:0 max(4vw,16px);background:var(--hueso);color:var(--noche0);font-size:15px}
+.guia>*{flex:none;padding:11px 0}.guia b{margin-right:auto}
+/* botón de máquina: baja al presionarlo */
+.boton{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:8px 20px 10px;border:3px solid var(--noche0);background:var(--ambar);color:var(--noche0);box-shadow:inset 0 -6px #f5803e,inset 0 3px var(--amarillo),0 0 0 0 #000;font:700 20px/1 var(--titulo);text-decoration:none;cursor:pointer}
+.boton:hover{background:var(--amarillo)}.boton:active,.boton[aria-pressed=true]{box-shadow:inset 0 3px #f5803e;padding:11px 20px 7px}
+.boton.dos{background:var(--noche3);color:var(--hueso);box-shadow:inset 0 -6px var(--noche2),inset 0 3px #6f5aa8}
+.boton.dos:hover{background:#6f5aa8}.boton.dos[aria-pressed=true]{background:var(--hueso);color:var(--noche0);box-shadow:none}
+/* portada */
+.sala{background-size:96px 96px;image-rendering:pixelated;position:relative}
+.menu{display:flex;align-items:center;gap:12px 22px;padding:18px max(4vw,16px)}
+.marca{display:flex;align-items:center;gap:10px;font:700 30px/1 var(--titulo);margin-right:auto}
+.menu a{font-weight:700;min-height:44px;display:inline-flex;align-items:center}
+.lema{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:clamp(18px,4vw,52px);padding:20px max(4vw,16px) 44px;width:min(1080px,100%);margin:auto}
+.lema h1{font-size:clamp(38px,6.4vw,76px);line-height:.95;text-shadow:0 5px 0 var(--rojo-osc)}
+.lema p{max-width:46ch;margin:20px 0 0;font-size:19px}
+.lema canvas{width:192px;height:216px}
+.fila{position:relative;display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 max(4vw,16px) 40px;justify-content:safe center;scrollbar-width:none}
+.piso{position:absolute;inset:auto 0 0;height:210px;background-size:192px 192px;image-rendering:pixelated;border-top:9px solid var(--noche3);box-shadow:inset 0 9px var(--noche0)}
+.maquina{flex:none;width:276px;scroll-snap-align:center;text-decoration:none;text-align:center;position:relative}
+.maquina canvas{width:276px;height:420px;filter:none}
+.maquina::before{content:'';position:absolute;left:12px;right:-12px;top:399px;height:27px;background:var(--noche0)}
+.maquina canvas{position:relative}
+.maquina span{display:block;position:relative;margin-top:18px;padding:12px 10px;background:var(--noche0);font-size:16px}
+.maquina:hover canvas{transform:translateY(-6px)}
+.pasos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.pasos div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:18px;align-items:center}
+.pasos canvas{width:96px;height:108px}
+.pasos p{font-size:16px}
+.records{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,5vw,72px);align-items:center}
+table{width:100%;border-collapse:collapse;font:14px/1 var(--marcador)}
+td{padding:13px 10px}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+tr:nth-child(1) td{color:var(--amarillo)}tr:nth-child(2) td{color:var(--ambar)}tr:nth-child(3) td{color:#f5803e}
+tr.yo td{background:var(--hueso);color:var(--noche0)}
+/* partida */
+.partida{background:var(--rojo-osc)}
+.gabinete{width:min(816px,100%);margin:28px auto 0;border:3px solid var(--noche0);background:#f5803e;box-shadow:inset 9px 0 var(--ambar),inset -9px 0 #e0453f}
+.gabinete>*{margin-inline:21px}
+.letrero{display:flex;justify-content:center;background:var(--amarillo);border:solid var(--noche0);border-width:0 3px;padding:12px;color:var(--noche0);font:700 34px/1 var(--titulo);box-shadow:inset 0 -9px var(--ambar)}
+.hud{display:flex;align-items:center;gap:22px;background:var(--noche0);padding:12px 14px}
+.hud dl{display:flex;gap:26px;margin-right:auto}
+.hud dt{font-size:13px;color:var(--lavanda);line-height:1.2}.hud dd{font:18px/1.3 var(--marcador);color:var(--amarillo)}
+.hud dl div+div dd{color:var(--hueso)}
+.hud i{display:grid;place-items:center;width:44px;height:44px;background:var(--noche2);box-shadow:inset 0 -4px var(--noche1)}
+.hud i canvas{width:24px;height:24px}
+.tv{position:relative;background:var(--noche0);border:3px solid var(--noche0)}
+.tv canvas{width:100%;height:auto;touch-action:manipulation;cursor:pointer}
+.capa{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:16px;text-align:center;padding:12px;pointer-events:none}
+.capa[hidden]{display:none}
+.capa>div{pointer-events:auto;background:var(--noche0);border:3px solid var(--hueso);padding:20px 26px;display:grid;gap:14px;justify-items:center;width:min(430px,100%)}
+.capa strong{font:700 clamp(26px,4vw,38px)/1 var(--titulo)}
+.capa .total{font:clamp(24px,4vw,36px)/1 var(--marcador);color:var(--amarillo)}
+.capa table{font-size:12px}.capa td{padding:8px}
+.capa canvas{width:96px;height:108px}
+.tablero{display:flex;align-items:center;gap:18px;padding:18px 0;color:var(--noche0);font-weight:700}
+.camara{position:relative;flex:none;border:3px solid var(--noche0);background:var(--noche2)}
+.camara canvas{width:96px;height:72px}
+.estados{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+/* teléfonos */
+.fonos{display:flex;flex-wrap:wrap;gap:36px;justify-content:center;margin-top:32px}
+.fono{width:min(402px,100%)}
+.fono>div{height:800px;overflow:hidden;border:6px solid var(--noche3);background:var(--noche0);display:flex;flex-direction:column}
+.fono p{margin-top:12px}
+.fono .sala{flex:1;display:flex;flex-direction:column}
+.fono .marca{font-size:26px}.fono .menu{padding:18px 16px}
+.fono h3{font-size:38px;padding:4px 16px 18px;text-shadow:0 4px 0 var(--rojo-osc)}
+.fono .fila{justify-content:start;padding:0 54px 24px;gap:14px;margin-top:auto}
+.fono .hud{padding:10px 8px;gap:8px}.fono .hud dl{gap:16px}.fono .hud dd{font-size:15px}
+.fono .letrero{border:0;font-size:28px}
+.fono .cuerpo{flex:1;background:#f5803e;box-shadow:inset 0 6px var(--ambar),inset 9px 0 var(--ambar),inset -9px 0 #e0453f;color:var(--noche0);padding:26px 24px;display:flex;flex-direction:column;gap:20px;align-items:center;justify-content:center;text-align:center;font-weight:700}
+.fono .camara canvas{width:256px;height:192px}
+/* piezas */
+.piezas{background:var(--noche1)}
+.piezas h3{margin:44px 0 16px}
+.paleta{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.paleta div{padding:44px 8px 8px;font-size:13px;line-height:1.3}
+.gestos{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;text-align:center;font-size:15px}
+.gestos canvas{width:96px;height:108px;margin:0 auto 8px}
+.tipos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.tipos b{display:block;font-weight:700;min-height:62px;font-size:34px;line-height:1.1}
+.hoja{display:flex;flex-wrap:wrap;gap:24px 30px;align-items:end;background:#f5803e;padding:24px}
+.hoja canvas{width:calc(var(--w)*3px);height:calc(var(--h)*3px)}
+.fila-botones{display:flex;flex-wrap:wrap;gap:16px;align-items:end}
+.campo{display:grid;gap:6px;font-weight:700;width:min(280px,100%)}
+input{font:17px var(--texto);min-height:48px;padding:0 14px;border:3px solid var(--lavanda);background:var(--noche0);color:var(--hueso);border-radius:0;width:100%}
+@media(max-width:900px){.pasos,.tipos{grid-template-columns:minmax(0,1fr)}.records{grid-template-columns:minmax(0,1fr)}.paleta{grid-template-columns:repeat(4,minmax(0,1fr))}.gestos{grid-template-columns:repeat(auto-fit,minmax(100px,1fr))}}
+@media(max-width:620px){.lema{grid-template-columns:minmax(0,1fr)}.lema canvas{width:128px;height:144px}.gabinete{box-shadow:none}.gabinete>*{margin-inline:3px}.tablero{padding:14px 10px}.menu .op{display:none}.hud{gap:8px;padding:10px 8px}.hud dl{gap:16px}.hud dd{font-size:14px}.hud .solo{display:none}td{padding:12px 6px}table{font-size:12px}.capa>div{padding:12px;gap:8px}.capa canvas{width:64px;height:72px}.capa tr:nth-child(n+3):not(.yo){display:none}}
+@media(prefers-reduced-motion:reduce){.maquina:hover canvas{transform:none}}
+</style>
+</head>
+<body>
+<nav class="guia"><b>Maqueta de Playlab</b><a href="#portada">Portada</a><a href="#partida">Partida</a><a href="#telefono">Teléfono</a><a href="#piezas">Piezas</a></nav>
+
+<section id="portada">
+  <div class="sala" data-muro>
+    <header class="menu"><span class="marca"><canvas data-g="palma" style="width:32px;height:36px"></canvas>Playlab</span><a class="op" href="#records">Récords</a><a href="#portada">Iniciar sesión</a></header>
+    <div class="lema">
+      <canvas id="saludo" width="32" height="36" aria-hidden="true"></canvas>
+      <div><h1>Levanta la mano para jugar</h1><p>Cuatro juegos de arcade que controlas con gestos, con la voz o con el teclado. Juegas al instante, sin crear una cuenta.</p></div>
+    </div>
+    <div class="piso" data-alfombra></div>
+    <div class="fila" id="fila"></div>
+  </div>
+  <div class="banda" style="background:var(--noche2)"><div class="centro pasos">
+    <div><canvas data-g="indice"></canvas><p><b>Elige una máquina</b><br>Y cómo quieres jugar: gestos, voz o teclado.</p></div>
+    <div><canvas data-g="palma"></canvas><p><b>Levanta la palma</b><br>La partida empieza cuando la cámara ve tu mano.</p></div>
+    <div><canvas data-g="victoria"></canvas><p><b>Bate la marca</b><br>Con una cuenta, tu mejor puntaje entra a los récords.</p></div>
+  </div></div>
+  <div class="banda" id="records"><div class="centro records">
+    <div><h2>Récords de Dino Rush</h2><p style="margin:16px 0 22px">Tu fila siempre aparece destacada, aunque no estés entre los primeros.</p><a class="boton" href="#partida">Jugar Dino Rush</a><p class="nota" style="margin-top:18px">Nombres y puntajes de ejemplo.</p></div>
+    <table data-tabla="6"></table>
+  </div></div>
+</section>
+
+<section id="partida" class="partida banda"><div class="centro">
+  <h2>La partida ocurre dentro de su máquina</h2>
+  <p style="margin-top:12px;max-width:64ch">Ahora juega sola. Toca la pantalla, o presiona espacio con ella seleccionada, para jugar tú.</p>
+  <div class="estados"><button class="boton dos" id="e-inicio">Antes de empezar</button><button class="boton dos" id="e-juego">Jugando</button><button class="boton dos" id="e-fin">Resultado</button></div>
+  <div class="gabinete">
+    <div class="letrero">Dino Rush</div>
+    <div class="hud"><dl><div><dt>Puntaje</dt><dd data-puntos>00000</dd></div><div><dt>Mejor</dt><dd>00340</dd></div></dl><i title="Sonido"><canvas data-i="sonido"></canvas></i><i title="Pausar"><canvas data-i="pausa"></canvas></i><i title="Salir" class="solo"><canvas data-i="salir"></canvas></i></div>
+    <div class="tv"><canvas id="tv" width="384" height="256" tabindex="0" role="button" aria-label="Pantalla de Dino Rush. Espacio para saltar"></canvas>
+      <div class="capa" id="c-inicio" hidden><div><canvas class="llama" width="32" height="36"></canvas><strong>Levanta la palma para empezar</strong><span>Abre la mano para saltar los cactus</span></div></div>
+      <div class="capa" id="c-fin" hidden><div><strong>¡Nueva marca!</strong><span class="total">00360</span><table data-tabla="4"></table><button class="boton" id="otra">Jugar otra vez</button></div></div>
+    </div>
+    <div class="tablero"><div class="camara"><canvas class="cam" width="64" height="48"></canvas></div><span class="avisos">Mano a la vista: abre la palma para saltar</span></div>
+  </div>
+</div></section>
+
+<section id="telefono" class="banda"><div class="centro">
+  <h2>En el teléfono, la máquina ocupa toda la pantalla</h2>
+  <p style="margin-top:12px;max-width:64ch">No hace falta girarlo. El espacio que hoy queda vacío bajo el juego pasa a ser el tablero, con la cámara o un botón grande.</p>
+  <div class="fonos">
+    <div class="fono"><div><div class="sala" data-muro><header class="menu"><span class="marca"><canvas data-g="palma" style="width:32px;height:36px"></canvas>Playlab</span></header><h3>Levanta la mano para jugar</h3><div class="piso" data-alfombra></div><div class="fila" id="fila-m"></div></div></div><p class="nota">Portada: las máquinas se deslizan de lado.</p></div>
+    <div class="fono"><div><div class="letrero">Dino Rush</div><div class="hud"><dl><div><dt>Puntaje</dt><dd data-puntos>00000</dd></div><div><dt>Mejor</dt><dd>00340</dd></div></dl><i><canvas data-i="sonido"></canvas></i><i><canvas data-i="pausa"></canvas></i><i><canvas data-i="salir"></canvas></i></div><div class="tv" style="border-width:3px 0"><canvas id="tv-m" width="384" height="256"></canvas></div><div class="cuerpo"><div class="camara"><canvas class="cam" width="64" height="48"></canvas></div><span class="avisos">Mano a la vista: abre la palma para saltar</span></div></div><p class="nota">Partida con gestos.</p></div>
+  </div>
+</div></section>
+
+<section id="piezas" class="piezas banda"><div class="centro">
+  <h2>Las piezas del estilo</h2>
+  <h3>El guante y sus siete gestos</h3><div class="gestos" id="gestos"></div>
+  <h3>Dino Rush, cuadro por cuadro</h3><div class="hoja" id="hoja"></div>
+  <h3>Paleta común de 32 colores</h3><div class="paleta" id="paleta"></div>
+  <h3>Letras</h3>
+  <div class="tipos">
+    <div><b style="font-family:var(--titulo)">Pixelify Sans</b><p>Títulos y botones. ¿Jugar, pingüino? ¡Sí!</p></div>
+    <div><b style="font:24px/1.4 var(--marcador);color:var(--amarillo)">00420</b><p>Press Start 2P, solo para puntajes y récords.</p></div>
+    <div><b>Atkinson Hyperlegible</b><p>Instrucciones, formularios y todo texto largo.</p></div>
+  </div>
+  <h3>Botones y campos</h3>
+  <div class="fila-botones"><label class="campo" for="usuario">Nombre de usuario<input id="usuario" value="palma_veloz" autocomplete="off"></label><button class="boton">Jugar</button><button class="boton dos">Ver récords</button><button class="boton dos"><canvas data-i="teclado" style="width:24px;height:24px"></canvas>Teclado</button><button class="boton dos"><canvas data-i="voz" style="width:24px;height:24px"></canvas>Voz</button></div>
+</div></section>
+
+<script src="arte.js"></script>
+<script>{
+const { P, GESTOS, DINO, CACTUS, ICONOS, EscenaDino, dibujarMaquina, alfombra, muro } = Arte
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)]
+const poner = (c, s) => { if (c.width !== s.width || c.height !== s.height) { c.width = s.width; c.height = s.height } const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.drawImage(s, 0, 0) }
+$$('[data-g]').forEach((c) => poner(c, GESTOS[c.dataset.g]))
+$$('[data-i]').forEach((c) => poner(c, ICONOS[c.dataset.i]))
+// Los fondos se amplían aquí: no todos los navegadores respetan pixelated en un fondo de CSS
+const fondo = (s, n) => { const c = document.createElement('canvas'); c.width = s.width * n; c.height = s.height * n; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(s, 0, 0, c.width, c.height); return `url(${c.toDataURL()})` }
+const fm = fondo(muro, 3), fa = fondo(alfombra, 3)
+$$('[data-muro]').forEach((e) => (e.style.backgroundImage = fm)); $$('[data-alfombra]').forEach((e) => (e.style.backgroundImage = fa))
+
+const JUEGOS = [['dino-rush', 'Salta los cactus del desierto volcánico'], ['snake-eater', 'Come, crece y no te muerdas la cola'], ['ufo-evader', 'Esquiva los asteroides con tu nave'], ['simon-gesture', 'Memoriza los gestos y repítelos']]
+const filas = JUEGOS.map(([s, d]) => `<a class="maquina" href="#partida"><canvas width="92" height="140" data-m="${s}" role="img" aria-label="Máquina de ${s.replace('-', ' ')}"></canvas><span>${d}</span></a>`).join('')
+$('#fila').innerHTML = $('#fila-m').innerHTML = filas
+const maquinas = $$('[data-m]').map((c) => [c.getContext('2d'), c.dataset.m])
+
+const TABLA = [['palma_veloz', 1280], ['rexy', 1130], ['nube7', 940], ['tortuga', 610], ['luna_8', 520]]
+$$('[data-tabla]').forEach((t) => { const n = +t.dataset.tabla
+  t.innerHTML = [...TABLA.slice(0, n - 1).map(([u, p], i) => [i + 1, u, p, '']), [14, 'tú', 360, 'yo']].map(([i, u, p, c]) => `<tr class="${c}"><td>${i}</td><td>${u}</td><td>${String(p).padStart(5, '0')}</td></tr>`).join('') })
+
+const NOMBRES = { palma: 'Palma', puno: 'Puño', indice: 'Índice arriba', victoria: 'Victoria', pulgarArriba: 'Pulgar arriba', pulgarAbajo: 'Pulgar abajo', teQuiero: 'Te quiero' }
+for (const [k, n] of Object.entries(NOMBRES)) { const d = document.createElement('div'), c = document.createElement('canvas'); poner(c, GESTOS[k]); d.append(c, n); $('#gestos').append(d) }
+for (const s of [...DINO, ...CACTUS]) { const c = document.createElement('canvas'); poner(c, s); c.style = `--w:${s.width};--h:${s.height}`; $('#hoja').append(c) }
+const claro = (h) => parseInt(h.slice(1, 3), 16) * 0.3 + parseInt(h.slice(3, 5), 16) * 0.59 + parseInt(h.slice(5), 16) * 0.11 > 120
+$('#paleta').innerHTML = Object.entries(P).map(([n, h]) => `<div style="background:${h};color:${claro(h) ? '#0d0b1e' : '#fff'}">${n}<br>${h}</div>`).join('')
+
+// Partida
+const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches
+const tv = $('#tv'), g = tv.getContext('2d'), gm = $('#tv-m').getContext('2d')
+let juego = new EscenaDino(), estado = 'juego', solo = true
+for (let i = 0; i < 260; i++) juego.avanzar(1 / 60, true)
+function ver(e) { estado = e
+  for (const n of ['inicio', 'juego', 'fin']) $('#e-' + n).setAttribute('aria-pressed', n === e)
+  $('#c-inicio').hidden = e !== 'inicio'; $('#c-fin').hidden = e !== 'fin' }
+const empezar = (auto) => { juego.reiniciar(); solo = auto; ver('juego') }
+$('#e-inicio').onclick = () => { juego.reiniciar(); ver('inicio') }
+$('#e-juego').onclick = () => empezar(true)
+$('#e-fin').onclick = () => ver('fin')
+$('#otra').onclick = () => { empezar(false); tv.focus() }
+const saltar = () => { if (estado === 'inicio' || solo) return empezar(false); juego.saltar() }
+tv.addEventListener('pointerdown', saltar)
+tv.addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); if (!e.repeat) saltar() } })
+
+function camara(t) { const abierta = juego.y > 0 || estado === 'inicio'
+  $$('.cam').forEach((c) => { const q = c.getContext('2d'); q.fillStyle = P.noche2; q.fillRect(0, 0, 64, 48); q.fillStyle = P.noche3; q.fillRect(0, 34, 64, 14); q.drawImage(GESTOS[abierta ? 'palma' : 'puno'], 16, 7)
+    q.fillStyle = P[abierta ? 'verde3' : 'ambar'];[[4, 4, 8, 2], [4, 4, 2, 8], [52, 4, 8, 2], [58, 4, 2, 8], [4, 42, 8, 2], [4, 36, 2, 8], [52, 42, 8, 2], [58, 36, 2, 8]].forEach((r) => q.fillRect(...r)) }) }
+function pintar(t) {
+  maquinas.forEach(([c, s]) => dibujarMaquina(c, s, t))
+  juego.dibujar(g); gm.drawImage(tv, 0, 0); camara(t)
+  const mano = GESTOS[quieto || t % 1.6 < 1 ? 'palma' : 'puno']; poner($('#saludo'), mano); poner($('.llama'), mano)
+  const n = String(juego.puntos).padStart(5, '0'); $$('[data-puntos]').forEach((e) => e.textContent !== n && (e.textContent = n)) }
+let antes = 0
+function cuadro(ms) { const dt = Math.min(0.033, (ms - antes) / 1000); antes = ms
+  if (estado === 'juego' && !(quieto && solo)) { juego.avanzar(dt, solo); if (juego.fin > 0.9) { if (solo) empezar(true); else { const n = String(juego.puntos).padStart(5, '0'), yo = $('#c-fin .yo').cells; $('.total').textContent = yo[2].textContent = n; yo[0].textContent = '–'; $('#c-fin strong').textContent = juego.puntos > 340 ? '¡Nueva marca!' : 'Fin de la partida'; ver('fin') } } }
+  pintar(quieto ? 1.2 : ms / 1000); requestAnimationFrame(cuadro) }
+ver('juego'); requestAnimationFrame(cuadro)
+}</script>
+</body>
+</html>

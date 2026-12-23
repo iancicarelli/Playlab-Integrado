@@ -18,7 +18,7 @@ terminar, marcar con ✅ y la fecha, y quitar de `CLAUDE.md` los problemas que h
 | Reconocimiento | MediaPipe Tasks Vision, un solo módulo para todos | Cerrada |
 | Jugar sin cuenta | Se puede; la cuenta sirve para guardar puntajes y aparecer en el ranking | Cerrada |
 | Estilo visual | Arcade en pixel art, con un salto grande de calidad | Cerrada |
-| Detalle del estilo | Lo descrito en «Dirección visual» | Propuesta |
+| Detalle del estilo | Maqueta en `docs/maqueta/` y «Dirección visual» | Propuesta: falta el visto bueno del dueño |
 | Simon por posturas de cuerpo | Eliminado; Simon es solo con manos | Cerrada |
 
 **Comprobado el 2026-12-23 en una copia:** Snake compila, se juega y se reinicia en Phaser 4.3.0 sin
@@ -28,8 +28,7 @@ propio sitio. Falta probar con manos reales (2.2).
 ## Para la sesión que implementa
 
 **Avance**: fases 1 (`6cc5dc3`, `db10c4e` y `ae67342`, cuyo mensaje dice «fase 1.5»), 2 (`54a90db` y
-`0cb38fd`) y 3 (`4259eb6`) hechas. Fase 4 aprobada, sin commit. Fase 5 implementada, sin commit: falta
-el visto bueno del dueño. Sigue la 6.1.
+`0cb38fd`), 3 (`4259eb6`), 4 y 5 (`e5ce67b`) hechas. La 6.1 tiene su maqueta lista. Sigue la 6.2.
 
 1. Leer `CLAUDE.md` y este plan. Una subfase por vez; mostrar el resultado y esperar el visto bueno.
 2. Los commits los hace solo el dueño.
@@ -117,33 +116,43 @@ escribir su escena y declarar sus acciones.
 
 ## Dirección visual
 
-Arcade en pixel art. **Idea central: tu mano es el joystick.** Un guante pixelado es el logo, el
-cursor y el indicador de cámara, y para empezar se levanta la palma en lugar de insertar una ficha.
+Arcade en pixel art. **Idea central: tu mano es el joystick.** Un guante pixelado es el logo y el
+indicador de cámara, y para empezar se levanta la palma en lugar de insertar una ficha.
+
+**Referencia**: `docs/maqueta/index.html` (se abre directo en el navegador). `docs/maqueta/arte.js`
+tiene la paleta, los guantes, las máquinas, los íconos y Dino Rush, dibujados por código. Es arte
+propio, sin licencias de terceros: usarlo como base y dibujar lo que falta de la misma forma. La
+maqueta manda en el aspecto; el código del front, en el comportamiento.
 
 **Reglas**
-- Los juegos se dibujan a 320×180 y se amplían sin suavizado (×4 = 1280×720, ×6 = 1920×1080).
-- Un solo tamaño de píxel por pantalla. Baldosas de 16×16; personajes de 16 o 32 px.
-- Una paleta común de 32 colores. Cada juego usa un subconjunto con su color dominante.
-- Animación por cuadros y movimientos en píxeles enteros. Sin degradados, desenfoque ni sombras suaves.
-- Letra pixelada en títulos, puntajes y botones; letra normal y legible en formularios y textos largos.
-  Candidatas para títulos: Press Start 2P, Silkscreen y Pixelify Sans (todas tienen tildes, ñ, ¿ y ¡).
-  Servirlas desde el sitio.
-- Efecto de pantalla de tubo leve y desactivable. Sin destellos fuertes; respetar movimiento reducido.
+- Los juegos se dibujan a **384×256**, la mitad exacta de sus 768×512 actuales. Las reglas, sus
+  medidas y la dificultad no se tocan: la escena divide por dos y redondea al dibujar.
+- En computador se amplía por números enteros (×2 = 768×512; ×3 si cabe). En teléfono ocupa el ancho.
+  Siempre sin suavizado.
+- Un solo tamaño de píxel por escena. Los elementos de la página usan ×3; el guante grande, ×6.
+- Solo los 32 colores de `Arte.P`. Contorno `noche0` de 1 px en personajes y objetos; los fondos no
+  llevan contorno. Luz desde arriba a la izquierda.
+- Animación por cuadros y en píxeles enteros. Sin degradados, desenfoque ni esquinas redondeadas: el
+  cielo cambia de color con franjas y trama.
+- Letras: Pixelify Sans (títulos y botones), Press Start 2P (solo puntajes y récords) y Atkinson
+  Hyperlegible (todo lo demás). Servirlas desde el sitio, en WOFF2 y con su licencia OFL.
+- Sin emojis en la interfaz: guantes e íconos de `arte.js`.
+- Sin destellos fuertes. Con movimiento reducido, las máquinas quedan quietas y no hay sacudida.
 
 **Pantallas**
-- Portada: sala con cuatro máquinas; cada una muestra su juego en movimiento.
-- Partida: el juego dentro del marco de su máquina, HUD común arriba y la cámara como pantalla chica.
-- Resultado y ranking: tabla de récords de arcade, con la marca propia destacada.
+- Portada: muro y alfombra, guante que se abre y se cierra, y cuatro máquinas con su juego en
+  movimiento. En el teléfono, las máquinas se deslizan de lado.
+- Partida: letrero, HUD, juego y tablero dentro de la máquina, con el color del juego. El tablero
+  muestra la cámara, el volumen o los botones, según el control.
+- Teléfono: sin pedir que se gire. El tablero ocupa el espacio que queda bajo el juego.
+- Resultado y ranking: tabla de récords, con la fila propia destacada.
 
-**Mundos**: Dino, desierto volcánico al atardecer · Snake, huerto de noche · UFO, espacio profundo ·
-Simon, consola con botones de colores y guante gigante (reemplaza la pizarra).
-
-**Material actual**
-- Sirve: `Snake.png` (16×16) y `asteroid.png`. Las manzanas son pixel art, pero más finas que la
-  serpiente: redibujarlas a 16×16.
-- Rehacer: dino, cactus y ovni (son ilustración suave), todos los fondos y ambos «Game Over».
-- Origen: varios fondos llevan una marca de generador de IA en la esquina. No reutilizarlos.
-- Para lo nuevo: paquetes con licencia CC0 más retoque propio, anotando autor y licencia de cada uno.
+| Juego | Mundo | Color | Qué dibujar |
+|---|---|---|---|
+| Dino Rush | desierto volcánico al atardecer, cuatro capas con distinta velocidad | naranja | hecho en la maqueta |
+| Snake Eater | huerto de noche, casillas de 16×16 en damero suave | verde | serpiente con cabeza, cuerpo, curva y cola; tres manzanas que se distingan por forma y no solo por color |
+| UFO Evader | espacio profundo, tres capas de estrellas y un planeta | azul | ovni con propulsor encendido y golpeado; dos asteroides |
+| Simon Gesture | consola con cuatro paneles de color y el guante al centro | amarillo | guantes de la maqueta; luces de ronda, vidas y tiempo |
 
 ---
 
@@ -210,15 +219,22 @@ computador y teléfono.
 
 ## Fase 6 · Diseño
 
-- **6.1 Identidad.** Cerrar la «Dirección visual»: maqueta de portada y de un juego, paleta, logo y
-  tokens. *Listo cuando*: el dueño aprueba la maqueta. **Va antes de la fase 4.**
-- **6.2 Páginas.** Portada, registro, inicio de sesión, ranking y perfil.
-- **6.3 Juegos.** Arte coherente entre los cuatro. Revisar el origen y la licencia de imágenes y
-  música; reemplazar lo que no se pueda acreditar.
-- **6.4 Móvil y accesibilidad.** 390 px, foco visible, contraste, lector de pantalla y movimiento
-  reducido.
-- **6.5 Rendimiento.** Imágenes en WebP y pantalla de carga para los gestos, que descargan unos
-  22 MB sin comprimir la primera vez.
+- **6.1 Identidad.** Maqueta de portada, partida, teléfono y piezas en `docs/maqueta/`. *Listo cuando*:
+  el dueño la aprueba.
+- **6.2 Páginas.** Pasar paleta, letras y botones a tokens de Tailwind. Repartir `arte.js` en módulos de
+  `src/arte/`: la portada carga solo guante, máquinas e íconos, nunca el arte de un juego. Rehacer
+  portada, elección de control, HUD, ventanas de la partida, ranking, cuenta y perfil. *Listo cuando*:
+  no queda el estilo anterior, y la portada sigue sin descargar código de los juegos.
+- **6.3 Juegos.** De a uno: Dino, Snake, UFO y Simon. Las texturas se crean desde los módulos de arte.
+  Agregar polvo, sacudida corta al chocar y efectos de sonido en Dino y UFO. Reemplazar la música y los
+  sonidos cuyo origen no se conozca por otros CC0, y anotar autor, enlace y licencia en
+  `docs/CREDITOS.md`. *Listo cuando*: pasan las pruebas de reglas sin cambiarlas, y no queda ninguna
+  imagen ni sonido sin origen conocido.
+- **6.4 Móvil y accesibilidad.** 360 y 390 px, foco visible, contraste AA, lector de pantalla y
+  movimiento reducido. *Listo cuando*: cada pantalla se recorre solo con teclado y ninguna se desborda.
+- **6.5 Rendimiento.** Borrar las imágenes reemplazadas (`landing.png`, `vistas.jpg`), comprimir la
+  música y mostrar el avance real de la descarga de gestos, unos 22 MB sin comprimir la primera vez.
+  *Listo cuando*: se informa el peso de la portada y de cada juego, antes y después.
 
 ## Fase 7 · Publicación
 
@@ -233,5 +249,5 @@ computador y teléfono.
 
 ## Orden
 
-1 → 2 → 3 → 6.1 → 4 → resto de la 6 → 7. La identidad (6.1) va antes de migrar, para no dibujar los
-juegos dos veces. La 5 puede avanzar en paralelo, salvo 5.6, que necesita la 3.
+1 → 2 → 3 → 4 → 5 → 6 → 7. Dentro de la 6, en orden: 6.2 antes de los juegos, y Dino primero, porque su
+arte ya está hecho.
