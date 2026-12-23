@@ -8,7 +8,6 @@ const musicMap = {
   'SimonGame': '/audio/simonMusic.mp3',
   'SimonOptions': '/audio/simonMusic.mp3',
   'SimonGameOver': '/audio/simonMusic.mp3',
-  'SimonPosture': '/audio/simonMusic.mp3',
 };
 
 

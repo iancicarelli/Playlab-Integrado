@@ -14,7 +14,6 @@ import SnakeInstructions from '@/views/snake-eater/SnakeInstructions.vue'
 import SnakeGameView from '@/views/snake-eater/SnakeGameView.vue'
 import DinoGestureRush from '@/games/dino-rush/DinoGestureRush.vue'
 import DinoWelcome from '@/views/dino-rush/DinoWelcome.vue'
-import SimonGesturePostureView from '@/games/simon-gesture/SimonGesturePostureView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -58,11 +57,6 @@ const router = createRouter({
       path: '/games/simon-gesture/game-over',
       name: 'SimonGameOver',
       component: SimonGameOverView,
-    },
-    {
-      path: '/games/simon-gesture/PlayPosture',
-      name: 'SimonPosture',
-      component: SimonGesturePostureView,
     },
     {
       path: '/games/ufo-evader',

@@ -3,19 +3,11 @@
     <h1 class="page-title">¿Cómo Jugar?</h1>
 
     <div class="mode-selection">
-      <div class="mode-box" @click="selectMode('camera')">
+      <div class="mode-box" @click="jugar">
         <h2 class="mode-title">Con Cámara</h2>
         <p class="mode-description">
           El juego te mostrará un gesto. Para responder, haz el gesto que se muestra, como "OK" o
           "PULGAR ARRIBA". ¡Así el juego sabrá que acertaste!
-        </p>
-      </div>
-
-      <div class="mode-box" @click="selectMode('voice')">
-        <h2 class="mode-title">Con Voz</h2>
-        <p class="mode-description">
-          El juego te mostrará gestos. Para responder, di el nombre del gesto en voz alta, como "OK"
-          o "PULGAR ARRIBA". ¡Así el juego sabrá que acertaste!
         </p>
       </div>
     </div>
@@ -28,12 +20,8 @@ import { useRouter } from 'vue-router'
 
 const router = useRouter()
 
-function selectMode(mode) {
-  if (mode === 'camera') {
-    router.push({ name: 'SimonGame' })
-  }if (mode === 'voice') {
-    router.push({ name: 'SimonPosture' })
-  }
+function jugar() {
+  router.push({ name: 'SimonGame' })
 }
 </script>
 

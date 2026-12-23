@@ -1,0 +1,13 @@
+# Secretos
+.env
+**/.env
+
+# Dependencias y compilados
+node_modules/
+dist/
+target/
+
+# Editor y sistema
+.idea/
+.DS_Store
+*.log

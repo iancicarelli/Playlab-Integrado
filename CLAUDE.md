@@ -1,66 +1,85 @@
-# CLAUDE.md
+# CLAUDE.md — Playlab
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Portal web con cuatro minijuegos que se controlan con teclado, voz o gestos de la mano. Nació como
+trabajo universitario de cuatro personas, cada una con su juego; el objetivo actual es unificarlo y
+dejarlo como **proyecto de portafolio**, siguiendo el modelo de Venator (se prueba sin fricción,
+README para reclutadores, identidad visual propia).
 
-## Project Overview
+- `Playlab/`: front en Vue 3 + Vite 7 + Tailwind 4 (JavaScript, sin TypeScript).
+- `backend-playlab/`: API en Spring Boot 3.3, Java 17, MySQL 8.4 y JWT.
+- `Documentation/`: diagramas C4/BPMN y PDF del curso (2025). Históricos: hablan de PostgreSQL y de
+  módulos que no existen. Ante una diferencia, manda el código.
+- `Capturas/`: imágenes del README.
 
-Playlab-Integrado is a full-stack educational game platform featuring four gesture/voice-controlled browser games. The frontend is a Vue 3 SPA, and the backend is a Spring Boot REST API with JWT auth and MySQL storage.
-
-## Repository Structure
-
-- `Playlab/` — Vue 3 frontend (Vite, TailwindCSS, Phaser, MediaPipe)
-- `backend-playlab/` — Spring Boot backend (Java 17, Maven, MySQL, JWT)
-
-## Common Commands
-
-### Frontend (`Playlab/`)
+## Comandos
 
 ```bash
+# Front (Node ^20.19 o >=22.12)
 cd Playlab
-npm install              # Install dependencies
-npm run dev              # Dev server with hot reload (localhost:5173)
-npm run build            # Production build
-npm run lint             # ESLint with --fix and --cache
-npm run format           # Prettier formatting for src/
-```
+npm ci
+npm run dev        # http://localhost:5173
+npm run build
+npm run lint       # ojo: aplica --fix y modifica archivos
+npm run format
 
-### Backend (`backend-playlab/`)
-
-```bash
+# Backend: el .env es obligatorio también con Docker
 cd backend-playlab
-./mvnw spring-boot:run              # Run locally (requires MySQL + .env)
-./mvnw clean package                # Build JAR
-docker compose up --build           # Run MySQL + app via Docker
-docker compose down -v              # Stop and remove volumes
+cp .env.example .env          # y poner JWT_PRIVATE_KEY (openssl rand -base64 32)
+docker compose up --build     # API en :8080, MySQL en :3306
+./mvnw spring-boot:run        # sin Docker; usa root sin clave en localhost:3306/db-playlab
 ```
 
-Backend requires a `.env` file based on `.env.example` (MySQL credentials, JWT secret).
+No hay pruebas automáticas ni CI en ninguna de las dos partes. Usuario sembrado: `tester` / `123`.
 
-## Architecture
+## Front: cómo está hecho hoy
 
-### Frontend
+Cada juego resuelve por su cuenta motor, controles, HUD y fin de partida:
 
-- **Entry**: `Playlab/src/main.js` → Vue app with router and AudioStore
-- **Router** (`src/router/index.js`): 14 routes — landing → login/register → game selection → play → game over → leaderboard
-- **Games** (`src/games/`): Each game has its own directory with dedicated logic, scenes, and controllers:
-  - **Simon Gesture** — pattern recognition using hand gestures/postures
-  - **Snake Eater** — Phaser-based snake game with keyboard, gesture (MediaPipe), and voice controllers
-  - **Dino Rush** — gesture-controlled dinosaur runner
-  - **UFO Evader** — avoidance game
-- **Services** (`src/services/api.js`): Single API client handling auth, scores, and leaderboards. Game IDs: DINO_RUSH=1, SNAKE=2, SIMON_GESTURE=3, UFO_EVADER=4
-- **Path alias**: `@/*` maps to `./src/*` (configured in `jsconfig.json`)
+| Juego | Código | Motor | Gestos | Voz |
+|---|---|---|---|---|
+| Dino Rush | `games/dino-rush/DinoGestureRush.vue` | p5 1.4.0 (CDN) | MediaPipe Hands | volumen del micrófono |
+| UFO Evader | `games/ufo-evader/UfoEvader.vue` | p5 0.9.0 (CDN) | MediaPipe Hands | volumen del micrófono |
+| Snake Eater | `games/snake-eater/` | Phaser 4 (npm) | MediaPipe Hands | Web Speech API (`es-ES`) |
+| Simon Gesture | `games/simon-gesture/Logic/` | p5 1.9.3 (CDN) | Teachable Machine (remoto) | no tiene |
 
-### Backend
+- Simon se juega solo con manos. Su modelo actual clasifica la imagen completa, por eso se rehará con
+  detección de manos (`docs/PLAN.md`, 4.3).
+- Snake tiene la mejor separación (`controllers/` con interfaz común, `entities/`, `core/scenes/`).
+  Phaser se comunica con Vue mediante eventos en `window` (`snake-game-over`, `voice-direction`…).
+- Las pantallas de bienvenida están en `src/views/<juego>/`. El control elegido viaja en la URL:
+  `?control=` en Dino, `?controller=` en Snake y UFO.
+- `src/services/api.js` es el único cliente HTTP. Los `GAME_IDS` (1 Dino, 2 Snake, 3 Simon, 4 UFO)
+  deben coincidir con `backend-playlab/src/main/resources/data.sql`.
+- `@/` apunta a `Playlab/src/`.
 
-- **Controllers**: `AuthenticationController`, `ScoreController`, `GameController`, `ProfileController`
-- **Security**: Stateless JWT auth (HS256) via Spring Security. CORS allowed for `localhost:5173`. `JwtTokenValidator` filter on requests.
-- **Persistence**: JPA entities (User, Score, Game, Role, Permission) with MySQL. Tables auto-generated from annotations. `data.sql` seeds initial data; `Application.java` seeds a default "tester/123" user.
-- **Exception handling**: Global `RestExceptionHandler` with custom exceptions (BadRequest, Forbidden, ResourceNotFound)
+## Backend
 
-### API Endpoints
+Capas `controller → service → persistence`. `/auth/log-in`, `/auth/sign-up` y `/auth/validate-token`
+son públicos; todo lo demás exige `Authorization: Bearer`. El token dura 30 minutos y no se renueva.
+La lista de endpoints está en `backend-playlab/README.md`.
 
-- `POST /auth/log-in`, `/auth/sign-up`, `/auth/validate-token` — Auth (public)
-- `POST /api/scores` — Submit score (authenticated)
-- `GET /api/scores/leaderboard` — Top scores (authenticated)
-- `GET /api/profile` — Player profile stats (authenticated)
-- `GET /api/games` — List games (authenticated)
+## Problemas conocidos (comprobados el 2026-12-23)
+
+Quitar cada línea al corregirla.
+
+- **Dino Rush no arranca** si es el primer juego que se abre: espera `p5.dom.min.js` 1.4.0, que da
+  404 en cdnjs. Solo funciona si otro juego ya cargó p5, y entonces usa esa versión.
+- **Cámara y micrófono quedan encendidos** al salir de Dino (gestos y voz) y de UFO (voz). En
+  `onUnmounted` los refs del template ya son `null`: guardar el stream en una variable propia.
+- Snake no se puede iniciar en un teléfono: exige la tecla ENTER.
+- `api.js` tiene fijo `http://localhost:8080`; no hay variable de entorno.
+- Los puntajes no se guardan si no hay sesión, y el ranking responde 401 a visitantes (la interfaz lo
+  muestra como "Sin puntajes aún").
+- `username` no es único: registrar un nombre repetido funciona y deja a ambas cuentas sin acceso.
+- Una clave incorrecta responde 500 en lugar de 401.
+- El puntaje lo declara el cliente y se acepta cualquier valor.
+- CORS acepta cualquier origen con credenciales (`SecurityConfig`).
+- `ddl-auto=create-drop`: la base se borra en cada reinicio.
+
+## Convenciones
+
+- Textos de interfaz y documentación en **español**.
+- Cámara y micrófono solo funcionan en `localhost` o con HTTPS.
+- El repo es público: no versionar secretos ni datos personales, ni detalles de infraestructura.
+- El trabajo sigue `docs/PLAN.md`: leerlo antes de cambios no triviales, avanzar una subfase a la vez
+  y no dar por cerradas las decisiones marcadas como "Propuesta".
