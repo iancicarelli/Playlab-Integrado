@@ -137,7 +137,7 @@ export default {
     },
     selectController(type) {
       // Navega hacia el juego pasando el tipo de control
-      this.$router.push({ name: 'UfoEvader', query: { controller: type } })
+      this.$router.push({ name: 'ufo-evader-jugar', query: { control: type } })
     },
     goToMenu() {
       // Regresa a la landing page principal

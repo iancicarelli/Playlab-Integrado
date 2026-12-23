@@ -52,7 +52,7 @@ export default {
     components: { SnakeGame },
     data() {
         return {
-            controllerType: this.$route.query.controller || 'keyboard',
+            controllerType: this.$route.query.control || 'keyboard',
             // --- Voice ---
             currentDirection: null,
             isListening: false,
@@ -127,7 +127,7 @@ export default {
     },
     methods: {
         goBack() {
-            this.$router.push({ name: 'SnakeWelcome' })
+            this.$router.push({ name: 'snake-eater' })
         },
 
         // === Control por voz ===

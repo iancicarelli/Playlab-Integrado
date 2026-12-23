@@ -8,15 +8,15 @@
 
 
     <nav class="menu-buttons">
-      <RouterLink :to="{ name: 'SimonInfo' }" class="menu-button">Jugar</RouterLink>
-      <RouterLink :to="{ name: 'SimonOptions' }" class="menu-button">Opciones</RouterLink>
+      <RouterLink :to="{ name: 'simon-gesture-instrucciones' }" class="menu-button">Jugar</RouterLink>
+      <RouterLink :to="{ name: 'simon-gesture-opciones' }" class="menu-button">Opciones</RouterLink>
       <RouterLink :to="{ name: 'landing' }" class="menu-button">Salir</RouterLink>
     </nav>
   </div>
 </template>
 
 <script setup>
-import { useAudioStore } from '@/games/simon-gesture/Logic/AudioStore.js'
+import { useAudioStore } from '@/services/AudioStore'
 
 const { resumeAudio } = useAudioStore()
 </script>

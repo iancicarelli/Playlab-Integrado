@@ -55,7 +55,7 @@ export default {
     methods: {
         selectController(type) {
             // Navega hacia el juego pasando el tipo de control
-            this.$router.push({ name: 'DinoGestureRush', query: { control: type } })
+            this.$router.push({ name: 'dino-rush-jugar', query: { control: type } })
         },
         goToMenu() {
             // Regresa a la landing page principal

@@ -14,11 +14,11 @@
 
     <main class="games-container">
       <div v-for="game in games" :key="game.id" class="game-card">
-        <div class="game-icon">{{ game.icon }}</div>
-        <h2 class="game-title">{{ game.name }}</h2>
-        <p class="game-description">{{ game.description }}</p>
-        <button @click="accessGame(game.id)" class="play-button">Jugar Ahora</button>
-        <button @click="openRanking(game.id)" class="ranking-button">Ver Ranking</button>
+        <div class="game-icon">{{ game.icono }}</div>
+        <h2 class="game-title">{{ game.nombre }}</h2>
+        <p class="game-description">{{ game.descripcion }}</p>
+        <button @click="accessGame(game)" class="play-button">Jugar Ahora</button>
+        <button @click="openRanking(game)" class="ranking-button">Ver Ranking</button>
       </div>
     </main>
 
@@ -37,7 +37,8 @@
 
 <script>
 import RankingModal from '@/components/RankingModal.vue'
-import { api, GAME_IDS } from '@/services/api'
+import { api } from '@/services/api'
+import { JUEGOS } from '@/games/catalogo'
 
 export default {
   name: 'App',
@@ -46,98 +47,36 @@ export default {
   },
   data() {
     return {
-      games: [
-        {
-          id: 'dino-rush',
-          name: 'Dino Rush',
-          icon: '🦖',
-          description: 'Corre y salta con el dinosaurio',
-        },
-        {
-          id: 'snake-eater',
-          name: 'Snake Eater',
-          icon: '🐍',
-          description: 'Come y crece sin chocarte',
-        },
-        {
-          id: 'simon-gesture',
-          name: 'Simon Gesture',
-          icon: '🎨',
-          description: 'Memoriza y repite la secuencia',
-        },
-        {
-          id: 'ufo-evader',
-          name: 'UFO Evader',
-          icon: '🛸',
-          description: 'Esquiva los obstáculos espaciales',
-        },
-      ],
+      games: JUEGOS,
       showRanking: false,
-      rankingGame: null,
       rankingTitle: '',
       currentRanking: [],
     }
   },
   methods: {
-    accessGame(gameId) {
-      switch (gameId) {
-        case 'dino-rush':
-          this.$router.push({ name: 'DinoWelcome' })
-          break
-        case 'snake-eater':
-          this.$router.push({ name: 'SnakeWelcome' })
-          break
-        case 'simon-gesture':
-          this.$router.push({ name: 'SimonMenu' })
-          break
-        case 'ufo-evader':
-          this.$router.push({ name: 'UfoWelcome' })
-          break
-        default:
-          alert(`Próximamente: ${gameId}`)
-      }
+    accessGame(game) {
+      this.$router.push({ name: game.slug })
     },
-    async openRanking(gameId) {
-      const g = this.games.find((g) => g.id === gameId)
-      this.rankingGame = gameId
-      this.rankingTitle = g ? `${g.name} — Puntajes` : 'Ranking'
+    async openRanking(game) {
+      this.rankingTitle = `${game.nombre} — Puntajes`
       this.currentRanking = []
       this.showRanking = true
 
-      let numericGameId = 0
-      switch (gameId) {
-        case 'dino-rush':
-          numericGameId = GAME_IDS.DINO_RUSH
-          break
-        case 'snake-eater':
-          numericGameId = GAME_IDS.SNAKE
-          break
-        case 'simon-gesture':
-          numericGameId = GAME_IDS.SIMON_GESTURE
-          break
-        case 'ufo-evader':
-          numericGameId = GAME_IDS.UFO_EVADER
-          break
-      }
-
-      if (numericGameId) {
-        try {
-          const data = await api.getLeaderboard(numericGameId)
-          if (data && data.entries) {
-            this.currentRanking = data.entries.map((e) => ({
-              name: e.username,
-              score: e.score,
-            }))
-          }
-        } catch (error) {
-          console.warn('Could not fetch leaderboard (likely empty):', error)
-          this.currentRanking = []
+      try {
+        const data = await api.getLeaderboard(game.id)
+        if (data && data.entries) {
+          this.currentRanking = data.entries.map((e) => ({
+            name: e.username,
+            score: e.score,
+          }))
         }
+      } catch (error) {
+        console.warn('Could not fetch leaderboard (likely empty):', error)
+        this.currentRanking = []
       }
     },
     closeRanking() {
       this.showRanking = false
-      this.rankingGame = null
       this.currentRanking = []
       this.rankingTitle = ''
     },

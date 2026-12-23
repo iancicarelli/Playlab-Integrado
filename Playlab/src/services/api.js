@@ -78,11 +78,3 @@ export const api = {
     return !!localStorage.getItem('jwt_token')
   },
 }
-
-// Game IDs mapping
-export const GAME_IDS = {
-  DINO_RUSH: 1,
-  SNAKE: 2,
-  SIMON_GESTURE: 3,
-  UFO_EVADER: 4,
-}

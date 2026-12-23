@@ -27,8 +27,8 @@ propio sitio. Falta probar con manos reales (2.2).
 
 ## Para la sesión que implementa
 
-**Avance**: 1.1 y 1.2 hechas (commit `6cc5dc3`, en GitHub). 1.3 implementada, sin commit: falta el visto
-bueno del dueño y ver el flujo en verde en GitHub. Después **sigue la 1.4**.
+**Avance**: 1.1 y 1.2 hechas (commit `6cc5dc3`) y 1.3 hecha (commit `db10c4e`, flujo en verde en
+GitHub). 1.4 implementada, sin commit: falta el visto bueno del dueño. Después **sigue la 2.1**.
 
 1. Leer `CLAUDE.md` y este plan. Una subfase por vez; mostrar el resultado y esperar el visto bueno.
 2. No hacer commits sin que el dueño lo pida.
@@ -49,6 +49,13 @@ Notas de la **1.3** (2026-12-23):
 - Las pruebas van junto al código, como `Nombre.test.js`.
 - npm 10.9.9 falla al agregar Vitest (`edgesOut`). Si vuelve a pasar al instalar algo, usar
   `npx npm@11 install`; `npm ci` funciona con ambas.
+
+Notas de la **1.4** (2026-12-23):
+- Las pantallas intermedias son subrutas del catálogo (`instrucciones`, `opciones`, `fin`). Se
+  reemplazan en la fase 3.
+- Las direcciones antiguas `/games/...` ya no existen: llevan a la portada.
+- La portada bajó de 1.847 kB a 138 kB de JS y CSS (de 524 kB a 48 kB con gzip). Queda su imagen de
+  fondo, de 830 kB (6.5).
 
 ## Arquitectura objetivo
 
@@ -101,7 +108,7 @@ Simon, consola con botones de colores y guante gigante (reemplaza la pizarra).
 - **1.2 Dependencias.** ✅ 2026-12-23. `npm update` dentro de las versiones mayores actuales y Phaser 4. Detalle en
   «Para la sesión que implementa». *Listo cuando*: `npm audit` no tiene avisos altos ni críticos,
   compila y Snake se juega y se reinicia con teclado.
-- **1.3 Calidad.** Lint sin errores, Vitest instalado y un flujo de GitHub Actions que revise,
+- **1.3 Calidad.** ✅ 2026-12-23. Lint sin errores, Vitest instalado y un flujo de GitHub Actions que revise,
   pruebe y compile el front y compile el backend (sus pruebas son de la 5.5). *Listo cuando*: el flujo pasa en verde.
 - **1.4 Estructura y rutas.** Un catálogo único de juegos (id, nombre, controles, escena), una ruta
   `/juegos/:juego` y carga diferida. *Listo cuando*: la portada no descarga el código de los juegos.

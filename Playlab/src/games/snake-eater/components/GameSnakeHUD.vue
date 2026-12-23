@@ -13,7 +13,8 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import ScoreService from '../services/ScoreService'
-import { api, GAME_IDS } from '@/services/api'
+import { api } from '@/services/api'
+import { GAME_IDS } from '@/games/catalogo'
 
 const score = ref(0)
 const gameOver = ref(false)
@@ -26,7 +27,7 @@ async function handleGameOver() {
   gameOver.value = true
   if (api.isAuthenticated()) {
     try {
-      await api.postScore(GAME_IDS.SNAKE, score.value)
+      await api.postScore(GAME_IDS['snake-eater'], score.value)
       console.log('Score submitted successfully')
     } catch (error) {
       console.error('Error submitting score:', error)

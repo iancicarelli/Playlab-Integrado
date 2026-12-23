@@ -68,7 +68,7 @@ export default {
     name: 'SnakeInstructions',
     data() {
         return {
-            controllerType: this.$route.query.controller || 'keyboard'
+            controllerType: this.$route.query.control || 'keyboard'
         }
     },
     computed: {
@@ -87,8 +87,8 @@ export default {
         },
         startGame() {
             this.$router.push({
-                name: 'SnakeGame',
-                query: { controller: this.controllerType }
+                name: 'snake-eater-jugar',
+                query: { control: this.controllerType }
             })
         }
     }

@@ -4,7 +4,7 @@
     <div class="content">
       <h1 class="title">¡JUEGO TERMINADO!</h1>
       <p v-if="score !== null" class="score-display">Puntuación final: {{ score }}</p>
-      <router-link :to="{ name: 'SimonMenu' }" class="menu-button">VOLVER AL MENÚ</router-link>
+      <router-link :to="{ name: 'simon-gesture' }" class="menu-button">VOLVER AL MENÚ</router-link>
     </div>
   </div>
 </template>

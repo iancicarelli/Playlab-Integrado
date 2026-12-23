@@ -1,15 +1,15 @@
 import { createApp } from 'vue'
 import App from './App.vue'
 import router from './router'
-import { useAudioStore } from './games/simon-gesture/Logic/AudioStore'
+import { useAudioStore } from './services/AudioStore'
 
 const app = createApp(App)
 
-const audioStore = useAudioStore()
+const { playMusic } = useAudioStore()
 
-router.afterEach((to) => {
-  console.log("Cambio de ruta:", to.name)
-  audioStore.playMusicForRoute(to.name)
+router.afterEach((to, from, failure) => {
+  // Una navegación cancelada puede terminar de cargar después de la que la reemplazó
+  if (!failure) playMusic(to.meta.musica)
 })
 
 app.use(router)

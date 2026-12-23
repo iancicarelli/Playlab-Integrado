@@ -8,7 +8,7 @@
       ¡Iniciar!
     </button>
 
-    <router-link :to="{ name: 'SimonMenu' }" class="back-button">MENÚ</router-link>
+    <router-link :to="{ name: 'simon-gesture' }" class="back-button">MENÚ</router-link>
   </div>
 </template>
 

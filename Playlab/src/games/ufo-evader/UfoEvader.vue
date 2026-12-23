@@ -25,13 +25,14 @@ import { useRoute } from 'vue-router'
 import { Hands, HAND_CONNECTIONS } from '@mediapipe/hands'
 import { Camera } from '@mediapipe/camera_utils'
 import { drawConnectors, drawLandmarks } from '@mediapipe/drawing_utils'
-import { api, GAME_IDS } from '@/services/api'
+import { api } from '@/services/api'
+import { GAME_IDS } from '@/games/catalogo'
 
 export default {
   name: 'UfoEvader',
   setup() {
     const route = useRoute()
-    const controllerType = ref(route.query.controller || 'keyboard')
+    const controllerType = ref(route.query.control || 'keyboard')
 
     const webcamContainer = ref(null)
     const labelContainer = ref(null)
@@ -64,7 +65,7 @@ export default {
     const submitScore = async (finalScore) => {
       if (api.isAuthenticated()) {
         try {
-          await api.postScore(GAME_IDS.UFO_EVADER, finalScore)
+          await api.postScore(GAME_IDS['ufo-evader'], finalScore)
           console.log('Score submitted successfully')
         } catch (error) {
           console.error('Error submitting score:', error)

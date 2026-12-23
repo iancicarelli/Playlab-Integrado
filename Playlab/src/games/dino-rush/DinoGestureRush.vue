@@ -25,7 +25,8 @@ import { useRoute } from 'vue-router'
 import { Hands, HAND_CONNECTIONS } from '@mediapipe/hands'
 import { Camera } from '@mediapipe/camera_utils'
 import { drawConnectors, drawLandmarks } from '@mediapipe/drawing_utils'
-import { api, GAME_IDS } from '@/services/api'
+import { api } from '@/services/api'
+import { GAME_IDS } from '@/games/catalogo'
 
 export default {
   name: 'DinoGestureRush',
@@ -309,7 +310,7 @@ export default {
     const submitScore = async (finalScore) => {
       if (api.isAuthenticated()) {
         try {
-          await api.postScore(GAME_IDS.DINO_RUSH, finalScore)
+          await api.postScore(GAME_IDS['dino-rush'], finalScore)
           console.log('Score submitted successfully')
         } catch (error) {
           console.error('Error submitting score:', error)

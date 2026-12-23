@@ -1,6 +1,7 @@
 import { ref, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, GAME_IDS } from '@/services/api'
+import { api } from '@/services/api'
+import { GAME_IDS } from '@/games/catalogo'
 
 export default {
   name: 'SimonGestures',
@@ -19,7 +20,7 @@ export default {
     const submitScore = async (finalScore) => {
       if (api.isAuthenticated()) {
         try {
-          await api.postScore(GAME_IDS.SIMON_GESTURE, finalScore)
+          await api.postScore(GAME_IDS['simon-gesture'], finalScore)
           console.log('Score submitted successfully')
         } catch (error) {
           console.error('Error submitting score:', error)
@@ -123,7 +124,7 @@ export default {
     watch(gameOver, (isOver) => {
       if (isOver) {
         console.log(`Juego terminado. Puntaje: ${score.value}. Navegando...`)
-        router.push({ name: 'SimonGameOver', query: { score: score.value } })
+        router.push({ name: 'simon-gesture-fin', query: { score: score.value } })
       }
     })
 

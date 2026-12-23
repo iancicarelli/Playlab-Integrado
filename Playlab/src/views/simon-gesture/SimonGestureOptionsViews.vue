@@ -32,7 +32,7 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { useAudioStore } from '@/games/simon-gesture/Logic/AudioStore.js'
+import { useAudioStore } from '@/services/AudioStore'
 
 const router = useRouter()
 const audioStore = useAudioStore()
@@ -50,7 +50,7 @@ watch(micSensitivity, (newValue) => {
 
 const goBack = () => {
   console.log('Guardando opciones y volviendo al menú...')
-  router.push({ name: 'SimonMenu' })
+  router.push({ name: 'simon-gesture' })
 }
 </script>
 

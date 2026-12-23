@@ -11,7 +11,7 @@
         </p>
       </div>
     </div>
-    <RouterLink :to="{ name: 'SimonMenu' }" class="back-button">Volver al Menú</RouterLink>
+    <RouterLink :to="{ name: 'simon-gesture' }" class="back-button">Volver al Menú</RouterLink>
   </div>
 </template>
 
@@ -21,7 +21,7 @@ import { useRouter } from 'vue-router'
 const router = useRouter()
 
 function jugar() {
-  router.push({ name: 'SimonGame' })
+  router.push({ name: 'simon-gesture-jugar' })
 }
 </script>
 

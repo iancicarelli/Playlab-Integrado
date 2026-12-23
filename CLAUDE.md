@@ -32,7 +32,7 @@ docker compose up --build     # API en :8080, MySQL en :3306
 ```
 
 El CI (`.github/workflows/ci.yml`) revisa, prueba y compila el front, y compila el backend. Solo hay
-pruebas de `Snake.js` y `Apple.js`; el backend no tiene. Usuario sembrado: `tester` / `123`.
+pruebas de `Snake.js`, `Apple.js` y el catálogo de juegos; el backend no tiene. Usuario sembrado: `tester` / `123`.
 
 ## Front: cómo está hecho hoy
 
@@ -50,9 +50,13 @@ Cada juego resuelve por su cuenta motor, controles, HUD y fin de partida:
 - Snake tiene la mejor separación (`controllers/` con interfaz común, `entities/`, `core/scenes/`).
   Phaser se comunica con Vue mediante eventos en `window` (`snake-game-over`, `voice-direction`…).
 - Las pantallas de bienvenida están en `src/views/<juego>/`. El control elegido viaja en la URL:
-  `?control=` en Dino, `?controller=` en Snake y UFO.
-- `src/services/api.js` es el único cliente HTTP. Los `GAME_IDS` (1 Dino, 2 Snake, 3 Simon, 4 UFO)
-  deben coincidir con `backend-playlab/src/main/resources/data.sql`.
+  `?control=` (`keyboard`, `voice` o `gesture`).
+- `src/games/catalogo.js` es la única lista de juegos: de ahí salen la portada, el ranking, las rutas
+  (`/juegos/:juego`, `/juegos/:juego/jugar` y las pantallas intermedias) y `GAME_IDS`. Sus ids deben
+  coincidir con `backend-playlab/src/main/resources/data.sql`; una prueba lo revisa.
+- La portada no debe descargar código de los juegos: importarlos solo con `() => import()`.
+- `src/services/AudioStore.js` reproduce la música que indica `meta.musica` de la ruta (hoy, Simon).
+- `src/services/api.js` es el único cliente HTTP.
 - `@/` apunta a `Playlab/src/`.
 
 ## Backend
