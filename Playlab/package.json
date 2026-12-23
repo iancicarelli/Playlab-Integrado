@@ -11,6 +11,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint . --fix --cache",
+    "lint:check": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "format": "prettier --write src/"
   },
   "dependencies": {
@@ -32,6 +35,7 @@
     "globals": "^16.4.0",
     "prettier": "3.6.2",
     "vite": "^7.1.11",
-    "vite-plugin-vue-devtools": "^8.0.3"
+    "vite-plugin-vue-devtools": "^8.0.3",
+    "vitest": "^4.1.12"
   }
 }

@@ -27,11 +27,11 @@ propio sitio. Falta probar con manos reales (2.2).
 
 ## Para la sesión que implementa
 
-**Avance**: 1.1 y 1.2 hechas, sin commit. **Sigue la 1.3**, cuando el dueño dé el visto bueno a la 1.2.
+**Avance**: 1.1 y 1.2 hechas (commit `6cc5dc3`, en GitHub). 1.3 implementada, sin commit: falta el visto
+bueno del dueño y ver el flujo en verde en GitHub. Después **sigue la 1.4**.
 
 1. Leer `CLAUDE.md` y este plan. Una subfase por vez; mostrar el resultado y esperar el visto bueno.
-2. No hacer commits sin que el dueño lo pida. La 1.1 y la 1.2 deben quedar en un commit antes de trabajar en un
-   worktree u otra copia: si no, esa copia parte sin esos cambios y sin este plan.
+2. No hacer commits sin que el dueño lo pida.
 3. Antes de borrar un archivo «vacío», mirar su tamaño y no sus líneas: `src/assets/style.css` tiene
    una sola línea sin salto final y es la que carga Tailwind.
 
@@ -43,6 +43,12 @@ Notas tras la **1.2** (2026-12-23):
 - No instalar aún MediaPipe Tasks Vision (es de la 2.2) ni quitar `@mediapipe/hands`, p5 o
   TensorFlow (4.4): los juegos sin migrar todavía los usan.
 - Dino Rush seguirá sin arrancar si se abre primero, hasta la 4.1. Es esperado.
+
+Notas de la **1.3** (2026-12-23):
+- Vitest se queda en la 4: la 5 no admite Node 20, que el proyecto soporta y usa su `Dockerfile`.
+- Las pruebas van junto al código, como `Nombre.test.js`.
+- npm 10.9.9 falla al agregar Vitest (`edgesOut`). Si vuelve a pasar al instalar algo, usar
+  `npx npm@11 install`; `npm ci` funciona con ambas.
 
 ## Arquitectura objetivo
 
@@ -95,8 +101,8 @@ Simon, consola con botones de colores y guante gigante (reemplaza la pizarra).
 - **1.2 Dependencias.** ✅ 2026-12-23. `npm update` dentro de las versiones mayores actuales y Phaser 4. Detalle en
   «Para la sesión que implementa». *Listo cuando*: `npm audit` no tiene avisos altos ni críticos,
   compila y Snake se juega y se reinicia con teclado.
-- **1.3 Calidad.** Lint sin errores, Vitest instalado y un flujo de GitHub Actions que compile y
-  pruebe front y backend. *Listo cuando*: el flujo pasa en verde.
+- **1.3 Calidad.** Lint sin errores, Vitest instalado y un flujo de GitHub Actions que revise,
+  pruebe y compile el front y compile el backend (sus pruebas son de la 5.5). *Listo cuando*: el flujo pasa en verde.
 - **1.4 Estructura y rutas.** Un catálogo único de juegos (id, nombre, controles, escena), una ruta
   `/juegos/:juego` y carga diferida. *Listo cuando*: la portada no descarga el código de los juegos.
 

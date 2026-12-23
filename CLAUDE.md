@@ -20,6 +20,8 @@ npm ci
 npm run dev        # http://localhost:5173
 npm run build
 npm run lint       # ojo: aplica --fix y modifica archivos
+npm run lint:check # solo revisa; es el que usa el CI
+npm test           # Vitest; npm run test:watch para dejarlo corriendo
 npm run format
 
 # Backend: el .env es obligatorio también con Docker
@@ -29,7 +31,8 @@ docker compose up --build     # API en :8080, MySQL en :3306
 ./mvnw spring-boot:run        # sin Docker; usa root sin clave en localhost:3306/db-playlab
 ```
 
-No hay pruebas automáticas ni CI en ninguna de las dos partes. Usuario sembrado: `tester` / `123`.
+El CI (`.github/workflows/ci.yml`) revisa, prueba y compila el front, y compila el backend. Solo hay
+pruebas de `Snake.js` y `Apple.js`; el backend no tiene. Usuario sembrado: `tester` / `123`.
 
 ## Front: cómo está hecho hoy
 
