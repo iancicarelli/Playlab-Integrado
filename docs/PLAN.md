@@ -27,9 +27,9 @@ propio sitio. Falta probar con manos reales (2.2).
 
 ## Para la sesión que implementa
 
-**Avance**: fase 1 hecha (`6cc5dc3`, `db10c4e` y `ae67342`, cuyo mensaje dice «fase 1.5») y 2.1 hecha
-(`54a90db`). 2.2, 2.3 y 2.4 implementadas, sin commit: falta el visto bueno del dueño y su prueba con
-manos y voz reales en `/controles`. Después **sigue la 3.1**.
+**Avance**: fase 1 (`6cc5dc3`, `db10c4e` y `ae67342`, cuyo mensaje dice «fase 1.5») y fase 2 (`54a90db`
+y `0cb38fd`) hechas. Fase 3 implementada, sin commit: falta el visto bueno del dueño. **Antes de migrar
+otro juego se revisa esta base**; después sigue la 6.1.
 
 1. Leer `CLAUDE.md` y este plan. Una subfase por vez; mostrar el resultado y esperar el visto bueno.
 2. Los commits los hace solo el dueño.
@@ -74,6 +74,13 @@ Notas de la **2.2 a 2.4** (2026-12-23):
 - La voz por palabras depende del navegador: no funciona en Firefox y Chrome la procesa en sus
   servidores. El volumen se analiza en el dispositivo; lo usarán Dino y UFO (4.1 y 4.2).
 - Dino y UFO siguen dejando encendidos la cámara y el micrófono hasta su migración.
+
+Notas de la **fase 3** (2026-12-23):
+- Con gestos se empieza levantando la palma; con palabras, diciendo «jugar». Con volumen (Dino y UFO)
+  solo hay botón, ENTER o toque: un ruido no debe reiniciar la partida.
+- La mejor marca del HUD es la del navegador. Unirla con la cuenta es de la 5.6.
+- Un puntaje de 0 no se envía al ranking.
+- El aspecto es provisorio: se define en la 6.1.
 
 ## Arquitectura objetivo
 
@@ -135,12 +142,12 @@ Simon, consola con botones de colores y guante gigante (reemplaza la pizarra).
 
 - **2.1 Contrato de entrada.** ✅ 2026-12-23. Interfaz común (`iniciar`, `alActuar`, `detener`) y teclado + táctil.
   *Listo cuando*: Snake se juega con flechas y deslizando el dedo.
-- **2.2 Gestos.** Módulo único de cámara con MediaPipe, archivos servidos desde el sitio y vista
+- **2.2 Gestos.** ✅ 2026-12-23. Módulo único de cámara con MediaPipe, archivos servidos desde el sitio y vista
   previa con la mano dibujada. Probar con manos reales, distinta luz y ambas manos.
   *Listo cuando*: reconoce de forma estable los gestos que usarán los juegos.
-- **2.3 Voz.** Dos modos: palabra (Snake) y volumen (Dino, UFO), este último con calibración del
+- **2.3 Voz.** ✅ 2026-12-23. Dos modos: palabra (Snake) y volumen (Dino, UFO), este último con calibración del
   ruido ambiente. *Listo cuando*: avisa con claridad si el navegador no reconoce palabras.
-- **2.4 Permisos y apagado.** Mensajes claros si se niega el permiso, opción de seguir con teclado y
+- **2.4 Permisos y apagado.** ✅ 2026-12-23. Mensajes claros si se niega el permiso, opción de seguir con teclado y
   apagado garantizado. *Listo cuando*: una prueba automática confirma que cámara y micrófono quedan
   apagados al salir.
 

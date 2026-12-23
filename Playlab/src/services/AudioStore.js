@@ -1,20 +1,64 @@
 import { ref, watch } from 'vue'
 
-// Fuera de la carpeta de los juegos: main.js lo usa y se descarga con la portada.
-const volume = ref(80)
+/*
+ * Único manejo de sonido del sitio: música en bucle y efectos, con un volumen y un silencio comunes
+ * que se recuerdan entre visitas. Está fuera de la carpeta de los juegos porque main.js lo usa y se
+ * descarga con la portada.
+ */
+const STORAGE_KEY = 'playlab-audio'
 
+function readPreferences() {
+  try {
+    const { volume, muted } = JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? {}
+    const valid = Number.isFinite(volume) && volume >= 0 && volume <= 100
+    return { volume: valid ? volume : 80, muted: muted === true }
+  } catch {
+    return { volume: 80, muted: false } // almacenamiento bloqueado o dañado
+  }
+}
+
+const preferences = readPreferences()
+const volume = ref(preferences.volume)
+const muted = ref(preferences.muted)
+
+// --- Música ---
 let audio = null
 let currentTrack = null
+let trackVolume = 1
 
-watch(volume, (percentage) => {
-  if (audio) audio.volume = percentage / 100
+// --- Efectos ---
+let context = null
+let effectsGain = null
+const effects = new Map() // url -> promesa del sonido decodificado
+
+function applyPreferences() {
+  const level = volume.value / 100
+  if (audio) {
+    audio.volume = level * trackVolume
+    audio.muted = muted.value // iOS ignora `volume`, pero respeta `muted`
+  }
+  if (effectsGain) effectsGain.gain.value = muted.value ? 0 : level
+}
+
+watch([volume, muted], ([newVolume, isMuted], [oldVolume]) => {
+  // Mover el volumen estando en silencio indica que se quiere oír
+  if (newVolume !== oldVolume && isMuted) muted.value = false
+  applyPreferences()
+  try {
+    // El control deslizante de Simon entrega el valor como texto
+    const saved = { volume: Number(volume.value), muted: muted.value }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved))
+  } catch {
+    // Sin almacenamiento, la preferencia dura hasta cerrar la página
+  }
 })
 
-const resumeAudio = async () => {
-  if (!audio?.paused) return
+const startMusic = async () => {
+  if (!audio?.paused || !currentTrack) return
   try {
     await audio.play()
   } catch (error) {
+    if (error.name === 'AbortError') return // se pausó antes de empezar a sonar
     console.warn(
       'No se pudo reproducir la música. El usuario debe interactuar con la página.',
       error,
@@ -24,9 +68,10 @@ const resumeAudio = async () => {
 
 /**
  * Reproduce la música indicada en bucle. Si ya está sonando, no la reinicia.
- * @param {string} [track] - URL de la música (`meta.musica` de la ruta). Sin valor, la detiene.
+ * @param {string} [track] - URL de la música. Sin valor, la detiene.
+ * @param {number} [level] - volumen propio de la pista, de 0 a 1
  */
-const playMusic = (track) => {
+const playMusic = (track, level = 1) => {
   if (!track) {
     audio?.pause()
     currentTrack = null
@@ -36,17 +81,80 @@ const playMusic = (track) => {
   if (!audio) {
     audio = new Audio()
     audio.loop = true
-    audio.volume = volume.value / 100
   }
 
   if (track !== currentTrack) {
     audio.src = track
     currentTrack = track
   }
+  trackVolume = level
+  applyPreferences()
 
-  return resumeAudio()
+  return startMusic()
+}
+
+/** Detiene la música sin perder el punto en que iba: `playMusic()` la continúa. */
+const pauseMusic = () => audio?.pause()
+
+/** Para un botón de sonido: además de reanudar la música, quita el silencio. */
+const resumeAudio = () => {
+  muted.value = false
+  return startMusic()
+}
+
+function getContext() {
+  if (!context) {
+    context = new AudioContext()
+    effectsGain = context.createGain()
+    effectsGain.connect(context.destination)
+    applyPreferences()
+  }
+  return context
+}
+
+/** Habilita los efectos. Safari exige llamarla dentro de un clic o toque. */
+const unlockAudio = () => {
+  getContext()
+    .resume()
+    .catch(() => {})
+}
+
+const loadEffect = (url) => {
+  if (!effects.has(url)) {
+    const sound = fetch(url)
+      .then((response) => response.arrayBuffer())
+      .then((data) => getContext().decodeAudioData(data))
+      .catch((error) => {
+        console.warn('No se pudo cargar un efecto de sonido:', url, error)
+        effects.delete(url)
+        return null
+      })
+    effects.set(url, sound)
+  }
+  return effects.get(url)
+}
+
+/** @param {number} [level] - volumen propio del efecto, de 0 a 1 */
+const playEffect = async (url, level = 1) => {
+  const buffer = await loadEffect(url)
+  if (!buffer || muted.value) return
+  const source = context.createBufferSource()
+  const gain = context.createGain()
+  source.buffer = buffer
+  gain.gain.value = level
+  source.connect(gain).connect(effectsGain)
+  source.start()
 }
 
 export function useAudioStore() {
-  return { playMusic, resumeAudio, volume }
+  return {
+    volume,
+    muted,
+    playMusic,
+    pauseMusic,
+    resumeAudio,
+    unlockAudio,
+    loadEffect,
+    playEffect,
+  }
 }

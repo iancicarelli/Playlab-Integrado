@@ -32,12 +32,13 @@ docker compose up --build     # API en :8080, MySQL en :3306
 ```
 
 El CI (`.github/workflows/ci.yml`) revisa, prueba y compila el front, y compila el backend. Solo hay
-pruebas de los controles, el catálogo, `Snake.js` y `Apple.js`; el backend no tiene. Usuario sembrado:
+pruebas de los controles, el catálogo, la partida, el audio y la lógica de Snake; el backend no tiene. Usuario sembrado:
 `tester` / `123`.
 
 ## Front: cómo está hecho hoy
 
-Cada juego resuelve por su cuenta motor, controles, HUD y fin de partida:
+Snake usa la pantalla común; los otros tres todavía resuelven por su cuenta motor, controles, HUD y fin
+de partida:
 
 | Juego | Código | Motor | Gestos | Voz |
 |---|---|---|---|---|
@@ -56,15 +57,21 @@ Cada juego resuelve por su cuenta motor, controles, HUD y fin de partida:
 - MediaPipe Tasks Vision corre en un worker (`trabajadorGestos.js`) que bloquea toda petición externa:
   la biblioteca envía métricas a Google y no tiene opción para evitarlo. No importarla fuera de ahí.
 - `/controles` (solo con `npm run dev`) es un banco de pruebas de todos los controles.
-- Snake tiene la mejor separación (`entities/`, `core/scenes/`). Recibe el control ya iniciado y se
-  comunica con Vue mediante eventos en `window` (`snake-game-over`, `snake-restart-game`…).
-- Las pantallas de bienvenida están en `src/views/<juego>/`. El control elegido viaja en la URL:
+- **Pantalla común** (`src/components/juego/` y `src/juego/`): elegir control, permiso, cuenta regresiva,
+  pausa, resultado, HUD, mejor marca y envío del puntaje. Un juego solo aporta una escena que extiende
+  `EscenaJuego` y una `definicion.js` (forma descrita en `PantallaJuego.vue`; ejemplo en
+  `games/snake-eater/`). La escena recibe acciones y avisa con `sumar()` y `terminar()`: no conoce el
+  control ni la interfaz.
+- En las escenas, medir el tiempo con `delta` y no con `Date.now()`, para que la pausa lo detenga.
+- La mejor marca se guarda en el navegador (`mejoresMarcas.js`), aparte del ranking.
+- Las pantallas de bienvenida de Dino, UFO y Simon están en `src/views/<juego>/`. El control elegido viaja en la URL:
   `?control=` (`keyboard`, `voice` o `gesture`).
 - `src/games/catalogo.js` es la única lista de juegos: de ahí salen la portada, el ranking, las rutas
   (`/juegos/:juego`, `/juegos/:juego/jugar` y las pantallas intermedias) y `GAME_IDS`. Sus ids deben
   coincidir con `backend-playlab/src/main/resources/data.sql`; una prueba lo revisa.
 - La portada no debe descargar código de los juegos: importarlos solo con `() => import()`.
-- `src/services/AudioStore.js` reproduce la música que indica `meta.musica` de la ruta (hoy, Simon).
+- `src/services/AudioStore.js` es el único manejo de música y efectos; recuerda volumen y silencio. La
+  música de Simon la indica `meta.musica` de la ruta; la de los juegos migrados, su definición.
 - `src/services/api.js` es el único cliente HTTP.
 - `@/` apunta a `Playlab/src/`.
 

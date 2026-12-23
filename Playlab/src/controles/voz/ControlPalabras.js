@@ -11,6 +11,9 @@ export const PALABRAS_DIRECCION = {
   derecha: 'derecha',
 }
 
+/** Empieza, continúa o repite la partida en todos los juegos con palabras. */
+export const PALABRA_EMPEZAR = { jugar: 'empezar' }
+
 const CODIGOS_FATALES = {
   'not-allowed': 'denegado',
   'audio-capture': 'sin-dispositivo',
@@ -34,6 +37,7 @@ export default class ControlPalabras extends ControlConDispositivo {
   /** @param {Record<string, string>} palabras - acción de cada palabra */
   constructor(palabras = PALABRAS_DIRECCION) {
     super('microfono')
+    palabras = { ...palabras, ...PALABRA_EMPEZAR }
     this.#palabras = palabras
     this.#expresion = new RegExp(`\\b(${Object.keys(palabras).join('|')})\\b`, 'g')
   }

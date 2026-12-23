@@ -3,9 +3,13 @@
  *
  * - `id`: debe coincidir con backend-playlab/src/main/resources/data.sql.
  * - `controles`: valores que acepta `?control=`.
- * - `musica`: opcional; suena en todas las pantallas del juego.
+ * - `musica`: opcional; suena en todas las pantallas del juego. Los migrados la declaran en su
+ *   definición y suena solo durante la partida.
  * - `entrada`: pantalla de /juegos/:juego.
  * - `subrutas`: pantallas de /juegos/:juego/<clave>. `jugar` es obligatoria.
+ *
+ * En los juegos migrados a la pantalla común, `entrada` y `jugar` son la misma página: muestra la
+ * elección de control o la partida según la ruta.
  *
  * Los componentes se importan con `() => import()` para que cada juego se descargue solo al abrirlo.
  */
@@ -29,10 +33,9 @@ export const JUEGOS = [
     icono: '🐍',
     descripcion: 'Come y crece sin chocarte',
     controles: ['keyboard', 'voice', 'gesture'],
-    entrada: () => import('@/views/snake-eater/SnakeWelcomeView.vue'),
+    entrada: () => import('@/games/snake-eater/PaginaSnake.vue'),
     subrutas: {
-      instrucciones: () => import('@/views/snake-eater/SnakeInstructions.vue'),
-      jugar: () => import('@/views/snake-eater/SnakeGameView.vue'),
+      jugar: () => import('@/games/snake-eater/PaginaSnake.vue'),
     },
   },
   {
