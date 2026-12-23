@@ -59,10 +59,13 @@ onBeforeUnmount(() => {
   justify-content: center;
   align-items: center;
   background: #000;
-  height: 100%;
+  /* Tablero de 768×512 más el borde, reducido si no cabe en la pantalla */
+  width: min(100%, 776px, 144dvh);
 }
 
 #snake-game {
   z-index: 1;
+  width: 100%;
+  aspect-ratio: 3 / 2;
 }
 </style>

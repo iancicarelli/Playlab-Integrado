@@ -1,25 +1,27 @@
+const OPPOSITES = { up: 'down', down: 'up', left: 'right', right: 'left' };
+const MAX_QUEUED_TURNS = 2;
+
 export default class Snake {
   constructor(x, y, gridSize = 1, maxLength = 5) {
     this.gridSize = gridSize;
     this.segments = [{ x, y }];
     this.direction = 'right';
-    this.pendingDirection = null;
+    this.turns = []; // giros pendientes: se aplica uno por paso
     this.maxLength = maxLength;
     this.alive = true;
   }
 
   setDirection(dir) {
-    const opposites = { up: 'down', down: 'up', left: 'right', right: 'left' };
-    if (opposites[dir] === this.direction) return;
-    this.pendingDirection = dir;
+    if (this.turns.length >= MAX_QUEUED_TURNS) return;
+    // Se compara con el último giro en cola, que es hacia donde irá al aplicar este
+    const previous = this.turns.at(-1) ?? this.direction;
+    if (dir === previous || OPPOSITES[dir] === previous) return;
+    this.turns.push(dir);
   }
 
   step() {
     if (!this.alive) return;
-    if (this.pendingDirection) {
-      this.direction = this.pendingDirection;
-      this.pendingDirection = null;
-    }
+    this.direction = this.turns.shift() ?? this.direction;
 
     const head = { ...this.segments[0] };
     if (this.direction === 'up') head.y -= 1;

@@ -27,11 +27,12 @@ propio sitio. Falta probar con manos reales (2.2).
 
 ## Para la sesión que implementa
 
-**Avance**: 1.1 y 1.2 hechas (commit `6cc5dc3`) y 1.3 hecha (commit `db10c4e`, flujo en verde en
-GitHub). 1.4 implementada, sin commit: falta el visto bueno del dueño. Después **sigue la 2.1**.
+**Avance**: 1.1 y 1.2 hechas (commit `6cc5dc3`), 1.3 (`db10c4e`) y 1.4 (`ae67342`, su mensaje dice
+«fase 1.5»), con el flujo en verde. 2.1 implementada, sin commit: falta el visto bueno del dueño.
+Después **sigue la 2.2**.
 
 1. Leer `CLAUDE.md` y este plan. Una subfase por vez; mostrar el resultado y esperar el visto bueno.
-2. No hacer commits sin que el dueño lo pida.
+2. Los commits los hace solo el dueño.
 3. Antes de borrar un archivo «vacío», mirar su tamaño y no sus líneas: `src/assets/style.css` tiene
    una sola línea sin salto final y es la que carga Tailwind.
 
@@ -56,6 +57,14 @@ Notas de la **1.4** (2026-12-23):
 - Las direcciones antiguas `/games/...` ya no existen: llevan a la portada.
 - La portada bajó de 1.847 kB a 138 kB de JS y CSS (de 524 kB a 48 kB con gzip). Queda su imagen de
   fondo, de 830 kB (6.5).
+
+Notas de la **2.1** (2026-12-23):
+- Táctil: `accion` se avisa al levantar el dedo o tras 200 ms quieto, para no confundirla con el
+  inicio de un deslizamiento, y termina si el dedo se desliza. UFO y Dino necesitarán respuesta
+  inmediata: agregar una opción sin deslizamiento al migrarlos (4.1 y 4.2).
+- `AdaptadorDireccion` consulta la dirección cada 75 ms. Los módulos de la 2.2 y 2.3 deben avisar solo
+  gestos estables, para que los intermedios no llenen la cola de giros de Snake.
+- El tablero de Snake se reduce para caber en el teléfono; antes se recortaba.
 
 ## Arquitectura objetivo
 
@@ -110,7 +119,7 @@ Simon, consola con botones de colores y guante gigante (reemplaza la pizarra).
   compila y Snake se juega y se reinicia con teclado.
 - **1.3 Calidad.** ✅ 2026-12-23. Lint sin errores, Vitest instalado y un flujo de GitHub Actions que revise,
   pruebe y compile el front y compile el backend (sus pruebas son de la 5.5). *Listo cuando*: el flujo pasa en verde.
-- **1.4 Estructura y rutas.** Un catálogo único de juegos (id, nombre, controles, escena), una ruta
+- **1.4 Estructura y rutas.** ✅ 2026-12-23. Un catálogo único de juegos (id, nombre, controles, escena), una ruta
   `/juegos/:juego` y carga diferida. *Listo cuando*: la portada no descarga el código de los juegos.
 
 ## Fase 2 · Controles compartidos

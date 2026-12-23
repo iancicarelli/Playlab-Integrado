@@ -1,9 +1,7 @@
 import Phaser from 'phaser'
 import Snake from '../../entities/Snake'
 import Apple from '../../entities/Apple'
-import KeyboardController from '../../controllers/KeyboardController'
-import VoiceController from '../../controllers/VoiceController'
-import GestureController from '../../controllers/GestureController'
+import crearControl from '../../controllers/crearControl'
 import ScoreService from '../../services/ScoreService'
 import { GRID_SIZE, GRID_COLS, GRID_ROWS } from '../../utils/constants'
 import SnakeRenderer from '../../entities/SnakeRenderer'
@@ -18,6 +16,9 @@ import eatSound from '../../assets/sounds/bite.wav'
 import yuckSound from '../../assets/sounds/yuck.wav'
 import punchesSound from '../../assets/sounds/punches.wav'
 import backgroundkMusic from '../../assets/sounds/background_music.mp3'
+
+const DIRECCIONES = { arriba: 'up', abajo: 'down', izquierda: 'left', derecha: 'right' }
+
 export default class GameScene extends Phaser.Scene {
   constructor() {
     super('GameScene')
@@ -61,7 +62,7 @@ export default class GameScene extends Phaser.Scene {
     this.snake = new Snake(5, 5)
     this.snakeRenderer = new SnakeRenderer(this, this.snake, this.gridSize)
 
-    this.setupController()
+    this.setupControl()
 
     this.spawnApple('normal')
     ScoreService.reset()
@@ -71,14 +72,13 @@ export default class GameScene extends Phaser.Scene {
     this.graphics = this.add.graphics()
 
     window.addEventListener('snake-restart-game', this.handleRestart)
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.limpiar)
+    this.events.once(Phaser.Scenes.Events.DESTROY, this.limpiar)
   }
 
   update(time) {
-    this.controller?.update()
     if (time - this.lastTick > this.tickTime) {
       this.lastTick = time
-      const dir = this.controller?.getDirection()
-      if (dir) this.snake.setDirection(dir)
       this.snake.step()
       this.snakeRenderer.update()
 
@@ -93,28 +93,13 @@ export default class GameScene extends Phaser.Scene {
     }
   }
 
-  setupController() {
-    // Destruye el controlador previo si existe
-    if (this.controller?.destroy) this.controller.destroy()
-    console.log('Controlador recibido en GameScene:', this.controllerType)
-    switch (this.controllerType) {
-      case 'keyboard':
-        this.controller = new KeyboardController()
-        break
-
-      case 'voice':
-        this.controller = new VoiceController()
-        break
-      // TODO: probar controlador de voz con otros modelos
-      case 'gesture':
-        this.controller = new GestureController()
-        break
-
-      default:
-        this.controller = new KeyboardController()
-    }
-
-    this.controller.init(this)
+  setupControl() {
+    this.control = crearControl(this.controllerType)
+    this.control.alActuar(({ nombre, fase }) => {
+      const direccion = DIRECCIONES[nombre]
+      if (direccion && fase === 'inicio') this.snake.setDirection(direccion)
+    })
+    this.control.iniciar()
   }
 
   checkCollisions() {
@@ -195,15 +180,19 @@ export default class GameScene extends Phaser.Scene {
   }
 
   gameOver() {
-    this.controller?.destroy()
+    this.control.detener()
     this.scene.pause()
     this.backgroundMusic.stop()
 
     window.dispatchEvent(new Event('snake-game-over'))
   }
 
-  shutdown() {
+  // Al reiniciar Phaser avisa SHUTDOWN; al salir de la página, solo DESTROY
+  limpiar = () => {
+    this.events.off(Phaser.Scenes.Events.SHUTDOWN, this.limpiar)
+    this.events.off(Phaser.Scenes.Events.DESTROY, this.limpiar)
     window.removeEventListener('snake-restart-game', this.handleRestart)
+    this.control.detener()
   }
 
   render() {

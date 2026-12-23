@@ -32,7 +32,8 @@ docker compose up --build     # API en :8080, MySQL en :3306
 ```
 
 El CI (`.github/workflows/ci.yml`) revisa, prueba y compila el front, y compila el backend. Solo hay
-pruebas de `Snake.js`, `Apple.js` y el catálogo de juegos; el backend no tiene. Usuario sembrado: `tester` / `123`.
+pruebas de los controles, el catálogo, `Snake.js` y `Apple.js`; el backend no tiene. Usuario sembrado:
+`tester` / `123`.
 
 ## Front: cómo está hecho hoy
 
@@ -47,7 +48,10 @@ Cada juego resuelve por su cuenta motor, controles, HUD y fin de partida:
 
 - Simon se juega solo con manos. Su modelo actual clasifica la imagen completa, por eso se rehará con
   detección de manos (`docs/PLAN.md`, 4.3).
-- Snake tiene la mejor separación (`controllers/` con interfaz común, `entities/`, `core/scenes/`).
+- `src/controles/` tiene el contrato común de entrada (`iniciar`, `alActuar`, `detener`; ver
+  `Control.js`), el teclado y el táctil. Por ahora solo lo usa Snake; su voz y sus gestos pasan por
+  `AdaptadorDireccion.js`, temporal hasta la 2.2 y 2.3.
+- Snake tiene la mejor separación (`controllers/`, `entities/`, `core/scenes/`).
   Phaser se comunica con Vue mediante eventos en `window` (`snake-game-over`, `voice-direction`…).
 - Las pantallas de bienvenida están en `src/views/<juego>/`. El control elegido viaja en la URL:
   `?control=` (`keyboard`, `voice` o `gesture`).
@@ -73,7 +77,6 @@ Quitar cada línea al corregirla.
   404 en cdnjs. Solo funciona si otro juego ya cargó p5, y entonces usa esa versión.
 - **Cámara y micrófono quedan encendidos** al salir de Dino (gestos y voz) y de UFO (voz). En
   `onUnmounted` los refs del template ya son `null`: guardar el stream en una variable propia.
-- Snake no se puede iniciar en un teléfono: exige la tecla ENTER.
 - `api.js` tiene fijo `http://localhost:8080`; no hay variable de entorno.
 - Los puntajes no se guardan si no hay sesión, y el ranking responde 401 a visitantes (la interfaz lo
   muestra como "Sin puntajes aún").

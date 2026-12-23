@@ -60,6 +60,43 @@ describe('Snake', () => {
     expect(snake.headPosition()).toEqual({ x: 5, y: 4 })
   })
 
+  it('aplica dos giros rápidos en pasos seguidos', () => {
+    const snake = new Snake(5, 5)
+    snake.setDirection('up')
+    snake.setDirection('left')
+    avanzar(snake, 2)
+
+    expect(snake.segments.slice(0, 2)).toEqual([
+      { x: 4, y: 4 },
+      { x: 5, y: 4 },
+    ])
+  })
+
+  it('no guarda más de dos giros', () => {
+    const snake = new Snake(5, 5)
+    for (const direccion of ['up', 'left', 'down']) snake.setDirection(direccion)
+    avanzar(snake, 4)
+
+    expect(snake.direction).toBe('left')
+  })
+
+  it('no invierte tampoco respecto del giro en cola', () => {
+    const snake = new Snake(5, 5)
+    snake.setDirection('up')
+    snake.setDirection('down')
+    avanzar(snake, 2)
+
+    expect(snake.direction).toBe('up')
+  })
+
+  it('repetir una dirección no ocupa lugar en la cola', () => {
+    const snake = new Snake(5, 5)
+    for (const direccion of ['right', 'up', 'up', 'left']) snake.setDirection(direccion)
+    avanzar(snake, 2)
+
+    expect(snake.direction).toBe('left')
+  })
+
   it('se alarga hasta su largo máximo y luego suelta la cola', () => {
     const snake = new Snake(0, 0, 1, 3)
     avanzar(snake, 5)

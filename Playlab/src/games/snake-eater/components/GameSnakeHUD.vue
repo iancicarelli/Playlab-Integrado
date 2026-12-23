@@ -5,7 +5,7 @@
     <div v-if="gameOver" class="game-over">
       <strong>GAME OVER</strong>
       <div class="final-score">Puntaje final: {{ score }}</div>
-      <div class="restart">Presiona ENTER para volver a jugar</div>
+      <div class="restart">Presiona ENTER o toca para volver a jugar</div>
     </div>
   </div>
 </template>
@@ -15,9 +15,11 @@ import { ref, onMounted, onBeforeUnmount } from 'vue'
 import ScoreService from '../services/ScoreService'
 import { api } from '@/services/api'
 import { GAME_IDS } from '@/games/catalogo'
+import { crearTecladoYTactil } from '@/controles/ControlCombinado'
 
 const score = ref(0)
 const gameOver = ref(false)
+let controlReinicio = null
 
 function handleScoreUpdate(newScore) {
   score.value = newScore
@@ -25,6 +27,12 @@ function handleScoreUpdate(newScore) {
 
 async function handleGameOver() {
   gameOver.value = true
+  controlReinicio = crearTecladoYTactil()
+  controlReinicio.alActuar(({ nombre, fase }) => {
+    if (nombre === 'accion' && fase === 'inicio') restart()
+  })
+  controlReinicio.iniciar()
+
   if (api.isAuthenticated()) {
     try {
       await api.postScore(GAME_IDS['snake-eater'], score.value)
@@ -40,11 +48,14 @@ function handleGameReset() {
   score.value = 0
 }
 
+function restart() {
+  controlReinicio?.detener()
+  gameOver.value = false
+  window.dispatchEvent(new CustomEvent('snake-restart-game'))
+}
+
 function handleRestart(event) {
-  if (gameOver.value && event.code === 'Enter') {
-    window.dispatchEvent(new CustomEvent('snake-restart-game'))
-    gameOver.value = false
-  }
+  if (gameOver.value && event.code === 'Enter') restart()
 }
 
 onMounted(() => {
@@ -55,6 +66,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  controlReinicio?.detener()
   window.removeEventListener('snake-game-over', handleGameOver)
   window.removeEventListener('snake-game-reset', handleGameReset)
   window.removeEventListener('keydown', handleRestart)
@@ -83,6 +95,8 @@ onBeforeUnmount(() => {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: 100%;
   text-align: center;
   color: #ff0000;
   font-size: 32px;
