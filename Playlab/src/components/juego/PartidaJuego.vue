@@ -1,5 +1,5 @@
 <template>
-  <div class="partida">
+  <div class="partida" :class="{ 'con-botones': opciones.botones }">
     <HudJuego
       :puntaje="puntaje"
       :mejor="mejor"
@@ -21,9 +21,11 @@
         :etiquetas="opciones.etiquetas"
         class="indicador"
       />
+      <MedidorVolumen v-else-if="control.alMedir" :control="control" class="indicador medidor" />
       <p v-else-if="tipo === 'voice'" class="indicador voz">
         🎤 {{ ultimaOrden ?? 'Te escucho…' }}
       </p>
+      <BotonesControl v-if="opciones.botones" :control="control" :botones="opciones.botones" />
     </template>
 
     <VentanaPartida
@@ -52,7 +54,10 @@
           <p v-if="!esRecord">Tu mejor marca: {{ mejor.toLocaleString('es') }}</p>
           <p v-if="guardado" class="guardado" role="status">
             {{ MENSAJES_GUARDADO[guardado] }}
-            <router-link v-if="guardado === 'sin-sesion'" :to="{ name: 'Login' }">
+            <router-link
+              v-if="['sin-sesion', 'vencida'].includes(guardado)"
+              :to="{ name: 'Login', query: { volver: `/juegos/${definicion.slug}` } }"
+            >
               Iniciar sesión
             </router-link>
           </p>
@@ -68,6 +73,7 @@
           :etiquetas="opciones.etiquetas"
           class="camara"
         />
+        <MedidorVolumen v-if="control.alMedir" :control="control" class="medidor" />
         <p v-if="etapa === 'preparar' && opciones.nota" class="nota">{{ opciones.nota }}</p>
       </template>
     </VentanaPartida>
@@ -77,14 +83,15 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import MedidorVolumen from '@/components/MedidorVolumen.vue'
 import PanelControl from '@/components/PanelControl.vue'
 import VistaCamara from '@/components/VistaCamara.vue'
 import { useControl } from '@/composables/useControl'
 import alLevantarPalma from '@/controles/gestos/alLevantarPalma'
-import { GAME_IDS } from '@/games/catalogo'
 import { usePartida } from '@/juego/usePartida'
-import { api } from '@/services/api'
 import { useAudioStore } from '@/services/AudioStore'
+import { enviarPuntaje } from '@/services/cuenta'
+import BotonesControl from './BotonesControl.vue'
 import HudJuego from './HudJuego.vue'
 import VentanaPartida from './VentanaPartida.vue'
 
@@ -96,8 +103,10 @@ const props = defineProps({
 const MENSAJES_GUARDADO = {
   guardando: 'Guardando tu puntaje…',
   listo: 'Puntaje guardado en el ranking.',
-  error: 'No se pudo guardar tu puntaje en el ranking.',
-  'sin-sesion': 'Con una cuenta, tus puntajes entran al ranking.',
+  error: 'No se pudo guardar tu puntaje. Se enviará junto con el próximo.',
+  rechazado: 'Este puntaje no es válido para el ranking.',
+  'sin-sesion': 'Entra con una cuenta y este puntaje quedará en el ranking.',
+  vencida: 'Tu sesión venció. Entra de nuevo y este puntaje quedará en el ranking.',
 }
 // Evita que una tecla o un toque del final de la partida la repita sin querer
 const ESPERA_RESULTADO = 500 // ms
@@ -121,10 +130,12 @@ const { etapa, cuenta, puntaje, mejor, esRecord, comenzar, pausar, reanudar, pun
       juego.reiniciar()
     },
     alJugar: () => {
-      playMusic(props.definicion.musica.url, props.definicion.musica.volumen)
+      playMusic(props.definicion.musica?.url, props.definicion.musica?.volumen)
       juego.correr()
       // El gesto o la tecla puede venir de antes: su 'inicio' ya pasó
-      control.value.enCurso.forEach((nombre) => juego.actuar({ nombre, fase: 'inicio' }))
+      control.value.enCurso.forEach((nombre) =>
+        juego.actuar({ nombre, fase: 'inicio', previa: true }),
+      )
     },
     alDetener: () => {
       control.value.enCurso.forEach((nombre) => juego.actuar({ nombre, fase: 'fin' }))
@@ -204,16 +215,13 @@ const TITULOS = {
   pausa: ['Pausa', 'Continuar'],
   resultado: ['Fin de la partida', 'Jugar otra vez'],
 }
-const AYUDAS = {
-  gesture: 'También puedes levantar la palma',
-  voice: 'También puedes decir «jugar»',
-}
 
 const ventana = computed(() => {
   if (!TITULOS[etapa.value]) return null
   const [titulo, accion] = TITULOS[etapa.value]
   const puedeAvanzar = controlListo.value && !falloDeCarga.value
-  return { titulo, accion: puedeAvanzar ? accion : null, ayuda: AYUDAS[props.tipo] }
+  const ayuda = props.tipo === 'gesture' ? 'También puedes levantar la palma' : opciones.value.ayuda
+  return { titulo, accion: puedeAvanzar ? accion : null, ayuda }
 })
 
 // Con gestos, levantar la palma equivale al botón principal
@@ -252,20 +260,15 @@ onBeforeUnmount(() => {
 // --- Ranking ---
 const guardado = ref(null)
 
+let envio = 0
+
 async function guardarPuntaje(total) {
   if (total === 0) return
-  if (!api.isAuthenticated()) {
-    guardado.value = 'sin-sesion'
-    return
-  }
+  const actual = ++envio
   guardado.value = 'guardando'
-  try {
-    await api.postScore(GAME_IDS[props.definicion.slug], total)
-    guardado.value = 'listo'
-  } catch (causa) {
-    console.error('No se pudo guardar el puntaje:', causa)
-    guardado.value = 'error'
-  }
+  const resultado = await enviarPuntaje(props.definicion.slug, total)
+  // Si ya empezó otra partida, el aviso no corresponde
+  if (actual === envio && etapa.value === 'resultado') guardado.value = resultado
 }
 </script>
 
@@ -283,7 +286,12 @@ async function guardarPuntaje(total) {
 
 /* El tablero nunca supera su tamaño original ni el alto de la pantalla */
 .ancho {
-  width: min(100%, 776px, calc((100dvh - 6rem) * 1.5));
+  width: min(100%, 776px, calc((100dvh - var(--reserva, 6rem)) * 1.5));
+}
+
+/* Los botones van debajo del tablero y también deben caber */
+.con-botones {
+  --reserva: 11rem;
 }
 
 .partida .hud {
@@ -315,6 +323,10 @@ async function guardarPuntaje(total) {
   width: 10rem;
   border: 2px solid #84cc16;
   border-radius: 0.5rem;
+}
+
+.medidor {
+  width: 10rem;
 }
 
 .voz {

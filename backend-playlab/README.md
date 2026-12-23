@@ -1,59 +1,65 @@
 # backend-playlab
 
-## Requisitos
+API de Playlab: cuentas, puntajes y ranking. Spring Boot 4.2, Java 17 y MySQL 8.4.
 
-- Java 17 (OpenJDK) y Maven 3.9.x para ejecutar directamente desde tu máquina.
-- Docker y Docker Compose 2.x si prefieres levantar todo con contenedores.
+## Configuración
 
-## Variables de entorno
+Copia `.env.example` a `.env` y completa `JWT_PRIVATE_KEY`:
 
-1. Copia el archivo `.env.example` a `.env` y ajusta los valores según tu entorno.
-2. Genera una clave JWT (algoritmo HS256, base64, 32 bytes). Ejemplo:
+```bash
+cp .env.example .env
+openssl rand -base64 32   # pega el resultado en JWT_PRIVATE_KEY
+```
 
-	```bash
-	openssl rand -base64 32
-	```
+Si la clave falta o es débil, la API no arranca y explica el motivo.
 
-3. Pega la clave en `.env` como `JWT_PRIVATE_KEY=clave_generada`.
+## Ejecutar
 
-Los valores `MYSQL_*` controlan las credenciales de la base de datos en Docker Compose y también pueden usarse para una instancia local.
+```bash
+# Todo en Docker: API en http://localhost:8080
+docker compose up --build
 
-## Ejecución local (sin Docker)
+# O solo la base en Docker y la API con Java 17
+docker compose up -d db
+./mvnw spring-boot:run
+```
 
-1. Asegúrate de tener instalado Java 17.
-2. Revisa `pom.xml` y descarga las dependencias (`./mvnw dependency:go-offline`).
-3. Crea en tu MySQL local la base de datos `db-playlab` (o ajusta `application.properties`).
-4. Crea el archivo `.env` (ver pasos anteriores).
-5. Ejecuta la aplicación con `./mvnw spring-boot:run`.
+Si el puerto 3306 está ocupado, cambia `MYSQL_PORT` en `.env`.
 
-## Ejecución con Docker Compose
+Los datos se guardan en el volumen `mysql_data` y sobreviven a los reinicios. `docker compose down -v`
+los borra.
 
-1. Copia `.env.example` a `.env` y define `JWT_PRIVATE_KEY`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD` y `MYSQL_ROOT_PASSWORD`.
-2. Construye y levanta los contenedores:
+> **Si usaste una versión anterior**, el volumen puede tener tablas del esquema antiguo y la API avisará
+> que el esquema no está vacío. Si esos datos no te importan, bórralos con el comando anterior.
 
-	```bash
-	docker compose up --build
-	```
+## Base de datos
 
-3. La API quedará disponible en `http://localhost:8080` y MySQL expuesto en `localhost:3306`.
-4. Para detener los servicios usa `docker compose down` (agrega `-v` si quieres borrar los datos del volumen `mysql_data`).
+Flyway aplica en orden los archivos de `src/main/resources/db/migration`. No edites uno ya publicado:
+agrega el siguiente (`V3__...sql`). Hibernate solo comprueba que las tablas coincidan con las entidades.
 
-El contenedor de la aplicación usa OpenJDK 17 y el contenedor de base de datos utiliza la última imagen estable de MySQL 8.4.
+## Pruebas
 
-## API rápida
+```bash
+./mvnw test   # necesita Docker: levanta su propio MySQL y lo quita al terminar
+```
 
-| Método | Ruta | Descripción |
-| --- | --- | --- |
-| `POST` | `/auth/log-in` | Inicia sesión y devuelve un JWT. |
-| `POST` | `/auth/sign-up` | Crea un jugador y devuelve un JWT listo para usar. |
-| `POST` | `/auth/validate-token` | Verifica si un JWT sigue siendo válido. |
-| `GET` | `/auth/logout` | Endpoint formal para cerrar sesión en el cliente. |
-| `POST` | `/api/scores` | Guarda un puntaje para un juego específico (token requerido). |
-| `GET` | `/api/scores?gameId=1` | Ranking completo del juego indicado. |
-| `GET` | `/api/scores?gameId=1&playerId=42` | Mejor puntaje del jugador en el juego indicado. |
-| `GET` | `/api/scores/leaderboard?gameId=1&limit=15` | Top N (máx. 50) puntajes del juego indicado. |
-| `GET` | `/api/profile?playerId=42` | Resumen de puntajes acumulados del jugador. |
-| `GET` | `/api/games` | Lista de todos los juegos disponibles. |
-| `GET` | `/api/games/{id}` | Información puntual de un juego. |
+## API
 
-Todos los endpoints bajo `/api/**` requieren un header `Authorization: Bearer <token>`.
+| Método | Ruta | Sesión | Descripción |
+| --- | --- | --- | --- |
+| `POST` | `/auth/sign-up` | no | Crea la cuenta: `{ username, password }`. |
+| `POST` | `/auth/log-in` | no | Inicia sesión con los mismos datos. |
+| `GET` | `/api/scores/leaderboard?gameId=1&limit=15` | no | Mejor marca de cada jugador (`limit` hasta 50). |
+| `POST` | `/api/scores` | sí | Envía un puntaje: `{ gameId, score }`. Devuelve la mejor marca. |
+| `GET` | `/api/profile` | sí | Nombre y mejores marcas propias. |
+
+- Registro e inicio de sesión devuelven `{ username, token, expiresAt }`. El token dura 7 días y viaja
+  en `Authorization: Bearer <token>`.
+- El usuario lleva de 3 a 20 letras sin tilde, números, `-` o `_`, y no distingue mayúsculas. La
+  contraseña, de 8 a 72 caracteres.
+- Los errores siguen la RFC 9457: `{ status, detail }`, más `errors` por campo cuando falla una
+  validación.
+- Límites por IP: 20 inicios de sesión cada 15 minutos, 10 registros por hora y 60 puntajes cada 5
+  minutos. Al superarlos responde 429 con `Retry-After`.
+- Cada juego tiene un puntaje máximo. El puntaje se calcula en el navegador, así que el tope evita lo
+  absurdo, no la trampa.

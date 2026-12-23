@@ -37,18 +37,7 @@
 
     <VistaCamara v-if="tipo === 'gestos' && estado === 'listo'" :control="control" class="w-96" />
 
-    <div v-if="medicion" class="relative h-6 bg-gray-200">
-      <div
-        class="h-full"
-        :class="medicion.activo ? 'bg-green-600' : 'bg-gray-500'"
-        :style="{ width: porcentaje(medicion.nivel) }"
-      ></div>
-      <div
-        v-if="medicion.umbral !== null"
-        class="absolute top-0 h-full w-1 bg-red-600"
-        :style="{ left: porcentaje(medicion.umbral) }"
-      ></div>
-    </div>
+    <MedidorVolumen v-if="tipo === 'volumen' && control" :control="control" />
 
     <ol class="font-mono text-sm" data-prueba="registro">
       <li v-for="(linea, i) in registro" :key="registro.length - i">{{ linea }}</li>
@@ -58,6 +47,7 @@
 
 <script setup>
 import { onBeforeUnmount, ref } from 'vue'
+import MedidorVolumen from '@/components/MedidorVolumen.vue'
 import PanelControl from '@/components/PanelControl.vue'
 import VistaCamara from '@/components/VistaCamara.vue'
 import { useControl } from '@/composables/useControl'
@@ -81,7 +71,6 @@ const OPCIONES = {
 const { control, estado, error, usar, reintentar, detener } = useControl()
 const tipo = ref(null)
 const registro = ref([])
-const medicion = ref(null)
 const confianza = ref(0)
 const cuadros = ref(0)
 let contados = 0
@@ -89,7 +78,6 @@ let contados = 0
 function apagar() {
   detener()
   tipo.value = null
-  medicion.value = null
 }
 
 function elegir(clave) {
@@ -103,14 +91,11 @@ function elegir(clave) {
     const segundos = ((performance.now() - inicio) / 1000).toFixed(2)
     registro.value = [`${segundos} s  ${nombre} (${fase})`, ...registro.value].slice(0, 40)
   })
-  control.value.alMedir?.((m) => (medicion.value = m))
   control.value.alDetectar?.((d) => {
     confianza.value = d.confianza
     contados++
   })
 }
-
-const porcentaje = (decibelios) => `${Math.max(0, Math.min(100, ((decibelios + 60) / 60) * 100))}%`
 
 const reloj = setInterval(() => {
   cuadros.value = contados

@@ -1,4 +1,5 @@
-const CONFIRMAR = 100 // ms que debe durar un gesto nuevo
+const CONFIRMAR = 100 // ms
+const TOLERANCIA = 0.2 // parte de `confirmar` que un gesto nuevo puede dejar de verse
 const SOLTAR = 250 // ms sin verlo para darlo por terminado
 
 /**
@@ -10,6 +11,13 @@ export default class EstabilizadorGestos {
   #vistoPorUltimaVez = 0
   #candidato = null
   #candidatoDesde = 0
+  #candidatoVisto = 0
+  #confirmar
+
+  /** @param {number} [confirmar] - ms que debe durar un gesto nuevo */
+  constructor(confirmar = CONFIRMAR) {
+    this.#confirmar = confirmar
+  }
 
   /**
    * @param {string|null} gesto - lo detectado en este cuadro
@@ -23,10 +31,14 @@ export default class EstabilizadorGestos {
       return this.#actual
     }
 
-    if (gesto !== this.#candidato) {
+    const pestaneo =
+      !gesto && this.#candidato && ahora - this.#candidatoVisto <= this.#confirmar * TOLERANCIA
+    if (gesto) this.#candidatoVisto = ahora
+
+    if (gesto !== this.#candidato && !pestaneo) {
       this.#candidato = gesto
       this.#candidatoDesde = ahora
-    } else if (gesto && ahora - this.#candidatoDesde >= CONFIRMAR) {
+    } else if (gesto && ahora - this.#candidatoDesde >= this.#confirmar) {
       this.#actual = gesto
       this.#vistoPorUltimaVez = ahora
       this.#candidato = null

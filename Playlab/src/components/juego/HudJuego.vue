@@ -16,7 +16,8 @@
       <span class="nombre">{{ control.nombre }}</span>
     </span>
 
-    <div class="botones">
+    <!-- Sin foco tras un clic: si no, el espacio volvería a pulsar el botón en vez de saltar -->
+    <div class="botones" @click="$event.detail > 0 && $event.target.blur()">
       <button
         type="button"
         :aria-label="muted ? 'Activar el sonido' : 'Silenciar'"

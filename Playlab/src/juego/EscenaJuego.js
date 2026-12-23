@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
 import { useAudioStore } from '@/services/AudioStore'
 
-const { loadEffect, playEffect } = useAudioStore()
+const { loadEffect, playEffect, playTone } = useAudioStore()
 
 /**
  * Base de la escena de cada juego. La subclase implementa los métodos habituales de Phaser
@@ -28,7 +28,10 @@ export default class EscenaJuego extends Phaser.Scene {
     })
   }
 
-  /** Recibe `{ nombre, fase }`, con fase 'inicio' o 'fin'. Solo se llama mientras se juega. */
+  /**
+   * Recibe `{ nombre, fase, previa }`, con fase 'inicio' o 'fin'. Solo se llama mientras se juega.
+   * `previa` indica que la acción ya se mantenía al empezar o al volver de la pausa.
+   */
   alActuar() {}
 
   sumar(puntos) {
@@ -44,6 +47,17 @@ export default class EscenaJuego extends Phaser.Scene {
   cargarEfectos(efectos) {
     this.#efectos = efectos
     for (const { url } of Object.values(efectos)) loadEffect(url)
+  }
+
+  /** Texto con la letra del sitio: Phaser usa Courier si no se indica otra. */
+  texto(x, y, contenido, fontSize) {
+    const fontFamily = getComputedStyle(document.body).fontFamily
+    return this.add.text(x, y, contenido, { fontFamily, fontSize, color: '#fff' })
+  }
+
+  /** Nota breve, sin archivo de sonido. */
+  tono(frecuencia, ms) {
+    playTone(frecuencia, ms)
   }
 
   sonar(nombre) {

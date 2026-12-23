@@ -68,17 +68,12 @@ describe('AudioStore', () => {
     expect(musica.volume).toBeCloseTo(0.25)
   })
 
-  it('mover el volumen o usar el botón de sonido quita el silencio', async () => {
-    const { volume, muted, resumeAudio } = await abrirPagina()
+  it('mover el volumen quita el silencio', async () => {
+    const { volume, muted } = await abrirPagina()
     muted.value = true
     await nextTick()
     volume.value = 30
     await nextTick()
-    expect(muted.value).toBe(false)
-
-    muted.value = true
-    await nextTick()
-    resumeAudio()
     expect(muted.value).toBe(false)
   })
 

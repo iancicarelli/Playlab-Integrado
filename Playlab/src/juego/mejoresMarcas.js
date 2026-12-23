@@ -1,9 +1,15 @@
-// Mejor puntaje de cada juego en este navegador. La cuenta y el ranking van aparte (5.6 del plan).
-const CLAVE = 'playlab-mejores-marcas'
+import { sesion } from '@/services/sesion'
+
+// Mejor puntaje de cada juego en este navegador: uno para quien juega sin cuenta y otro por cada
+// cuenta, que `services/cuenta.js` mantiene al día con el servidor.
+const clave = () => {
+  const usuario = sesion.value?.usuario
+  return usuario ? `playlab-mejores-marcas:${usuario}` : 'playlab-mejores-marcas'
+}
 
 function leer() {
   try {
-    return JSON.parse(localStorage.getItem(CLAVE)) ?? {}
+    return JSON.parse(localStorage.getItem(clave())) ?? {}
   } catch {
     return {} // almacenamiento bloqueado o dañado
   }
@@ -16,7 +22,7 @@ export function mejorMarca(slug) {
 
 export function guardarMarca(slug, puntaje) {
   try {
-    localStorage.setItem(CLAVE, JSON.stringify({ ...leer(), [slug]: puntaje }))
+    localStorage.setItem(clave(), JSON.stringify({ ...leer(), [slug]: puntaje }))
   } catch {
     // Sin almacenamiento, la marca dura hasta salir del juego
   }

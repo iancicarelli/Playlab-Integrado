@@ -19,7 +19,7 @@ Antes de comenzar, asegúrate de tener instaladas las siguientes herramientas en
 
 | Herramienta | Versión Requerida | Comando de Verificación |
 | :--- | :--- | :--- |
-| **Node.js** | 18+ | `node -v` y `npm -v` |
+| **Node.js** | 20.19+ o 22.12+ | `node -v` y `npm -v` |
 | **Java** | 17 | `java -version` |
 | **Docker** | Reciente | `docker -v` |
 | **Maven** | Opcional* | `mvn -v` |
@@ -28,72 +28,30 @@ Antes de comenzar, asegúrate de tener instaladas las siguientes herramientas en
 
 ---
 
-## ⚙️ 1. Configuración del Backend (Spring Boot + MySQL)
+## ⚙️ 1. Backend (Spring Boot + MySQL)
 
-Puedes levantar el backend de dos maneras: usando Docker (recomendado) o de forma manual.
+```bash
+cd backend-playlab
+cp .env.example .env
+openssl rand -base64 32      # pega el resultado en JWT_PRIVATE_KEY, dentro de .env
+docker compose up --build
+```
 
-### Opción A: Con Docker (Recomendado y más fácil)
-Esta opción levanta tanto la base de datos MySQL como el backend automáticamente.
+La API queda en http://localhost:8080. Para detenerla, `docker compose down`: las cuentas y los puntajes
+se conservan. Más opciones en [`backend-playlab/README.md`](backend-playlab/README.md).
 
-1. Entra a la carpeta del backend:
-   cd backend-playlab
-2. Construye y levanta los contenedores:
-    docker compose up --build
-    📍 El backend quedará disponible en: http://localhost:8080
-    Para detener y limpiar los contenedores, usa:
-    docker compose down -v
-Opción B: Sin Docker (Manual)
+## 💻 2. Frontend (Vue + Vite)
 
-Si prefieres no usar Docker, necesitas tener MySQL instalado y corriendo en tu máquina.
+En otra terminal:
 
-    Entra a la carpeta del backend y copia el archivo de variables de entorno:
-    Bash
+```bash
+cd Playlab
+npm ci
+npm run dev
+```
 
-    cd backend-playlab
-    cp .env.example .env
-
-    Edita el archivo .env con tus credenciales de MySQL:
-    Fragmento de código
-
-    MYSQL_DATABASE=db-playlab
-    MYSQL_ROOT_PASSWORD=supersecret
-    MYSQL_USER=playlab
-    MYSQL_PASSWORD=playlab
-    JWT_PRIVATE_KEY=replace-with-base64-key
-
-    Ejecuta el backend usando Maven Wrapper:
-    Bash
-
-    ./mvnw spring-boot:run
-
-💻 2. Configuración del Frontend (Vue + Vite)
-
-Abre una nueva terminal para mantener el backend corriendo, y sigue estos pasos:
-
-    Entra a la carpeta del frontend:
-    Bash
-
-    cd Playlab
-
-    Instala las dependencias:
-    Bash
-
-    npm install
-
-    Levanta el servidor de desarrollo:
-    Bash
-
-    npm run dev
-
-    📍 El frontend quedará disponible en: http://localhost:5173
-
-🔑 Usuarios de Prueba
-
-Para facilitarte las pruebas, el backend crea automáticamente un usuario por defecto al inicializar la base de datos:
-
-    Usuario: tester
-
-    Contraseña: 123
+El sitio queda en http://localhost:5173. Se puede jugar sin cuenta; para aparecer en el ranking, crea una
+desde «Iniciar sesión».
 
 🔄 Flujo de Trabajo (Orden Correcto)
 

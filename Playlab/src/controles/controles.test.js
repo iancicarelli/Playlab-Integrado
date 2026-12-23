@@ -123,6 +123,14 @@ describe('ControlTeclado', () => {
     expect(avisos).toEqual([])
   })
 
+  it('admite otras teclas en lugar de las habituales', () => {
+    const avisos = registrar(new ControlTeclado(ventana, { Digit1: 'puno' }))
+    presionar('Digit1')
+    soltar('Digit1')
+    presionar('ArrowUp')
+    expect(avisos).toEqual(['puno+', 'puno-'])
+  })
+
   it('no interfiere con los campos de texto ni con el botón enfocado', () => {
     const avisos = registrar(new ControlTeclado(ventana))
     // `target` es de solo lectura en Event: se redefine en cada evento
@@ -233,6 +241,27 @@ describe('ControlTactil', () => {
 
     control.detener()
     expect(elemento.style.touchAction).toBe('pan-y')
+  })
+})
+
+describe('ControlTactil sin deslizar', () => {
+  const crear = () => new ControlTactil(elemento, ventana, { desliza: false })
+
+  it('actúa al apoyar el dedo y dura hasta levantarlo, aunque se mueva', () => {
+    const avisos = registrar(crear())
+    tocar(100, 100)
+    expect(avisos).toEqual(['accion+'])
+    mover(200, 100)
+    vi.advanceTimersByTime(1000)
+    expect(avisos).toEqual(['accion+'])
+    levantar()
+    expect(avisos).toEqual(['accion+', 'accion-'])
+  })
+
+  it('también ignora los botones de la página', () => {
+    const avisos = registrar(crear())
+    tocar(100, 100, 1, enElemento('button'))
+    expect(avisos).toEqual([])
   })
 })
 

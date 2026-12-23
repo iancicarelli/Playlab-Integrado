@@ -45,8 +45,7 @@ watch([volume, muted], ([newVolume, isMuted], [oldVolume]) => {
   if (newVolume !== oldVolume && isMuted) muted.value = false
   applyPreferences()
   try {
-    // El control deslizante de Simon entrega el valor como texto
-    const saved = { volume: Number(volume.value), muted: muted.value }
+    const saved = { volume: volume.value, muted: muted.value }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(saved))
   } catch {
     // Sin almacenamiento, la preferencia dura hasta cerrar la página
@@ -96,12 +95,6 @@ const playMusic = (track, level = 1) => {
 /** Detiene la música sin perder el punto en que iba: `playMusic()` la continúa. */
 const pauseMusic = () => audio?.pause()
 
-/** Para un botón de sonido: además de reanudar la música, quita el silencio. */
-const resumeAudio = () => {
-  muted.value = false
-  return startMusic()
-}
-
 function getContext() {
   if (!context) {
     context = new AudioContext()
@@ -146,15 +139,37 @@ const playEffect = async (url, level = 1) => {
   source.start()
 }
 
+/**
+ * @param {number} frequency - Hz
+ * @param {number} duration - ms
+ */
+const playTone = (frequency, duration, level = 0.3) => {
+  if (muted.value) return
+  const start = getContext().currentTime
+  const end = start + duration / 1000
+  const tone = context.createOscillator()
+  const gain = context.createGain()
+  tone.type = 'triangle'
+  tone.frequency.value = frequency
+  // Entrada y salida graduales: un corte seco suena como un chasquido
+  gain.gain.setValueAtTime(0, start)
+  gain.gain.linearRampToValueAtTime(level, start + 0.02)
+  gain.gain.setValueAtTime(level, Math.max(start + 0.02, end - 0.08))
+  gain.gain.linearRampToValueAtTime(0, end)
+  tone.connect(gain).connect(effectsGain)
+  tone.start(start)
+  tone.stop(end)
+}
+
 export function useAudioStore() {
   return {
     volume,
     muted,
     playMusic,
     pauseMusic,
-    resumeAudio,
     unlockAudio,
     loadEffect,
     playEffect,
+    playTone,
   }
 }

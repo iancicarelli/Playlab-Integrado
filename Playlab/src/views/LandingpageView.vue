@@ -1,12 +1,9 @@
 <template>
   <div id="app">
     <header class="header">
-      <button
-        @click="goToLogin"
-        class="absolute top-6 left-6 bg-linear-to-br from-amber-700 via-amber-500 to-amber-700 text-white font-semibold w-1/16 h-10 rounded-2xl shadow-2xl hover:scale-105 cursor-pointer transition"
-      >
-        Log in
-      </button>
+      <router-link :to="{ name: sesion ? 'perfil' : 'Login' }" class="account-link">
+        {{ sesion ? `👤 ${sesion.usuario}` : 'Iniciar sesión' }}
+      </router-link>
 
       <h1>🎮 PlayLab</h1>
       <p>Selecciona tu juego favorito</p>
@@ -26,6 +23,7 @@
       v-if="showRanking"
       :title="rankingTitle"
       :entries="currentRanking"
+      :estado="rankingEstado"
       @close="closeRanking"
     />
 
@@ -39,18 +37,21 @@
 import RankingModal from '@/components/RankingModal.vue'
 import { api } from '@/services/api'
 import { JUEGOS } from '@/games/catalogo'
+import { sesion } from '@/services/sesion'
 
 export default {
   name: 'App',
   components: {
     RankingModal,
   },
+  setup: () => ({ sesion }),
   data() {
     return {
       games: JUEGOS,
       showRanking: false,
       rankingTitle: '',
       currentRanking: [],
+      rankingEstado: 'cargando',
     }
   },
   methods: {
@@ -60,28 +61,25 @@ export default {
     async openRanking(game) {
       this.rankingTitle = `${game.nombre} — Puntajes`
       this.currentRanking = []
+      this.rankingEstado = 'cargando'
       this.showRanking = true
+      const titulo = this.rankingTitle
 
+      let entradas = null
       try {
-        const data = await api.getLeaderboard(game.id)
-        if (data && data.entries) {
-          this.currentRanking = data.entries.map((e) => ({
-            name: e.username,
-            score: e.score,
-          }))
-        }
+        const { entries } = await api.ranking(game.id)
+        entradas = entries.map(({ username, score }) => ({ name: username, score }))
       } catch (error) {
-        console.warn('Could not fetch leaderboard (likely empty):', error)
-        this.currentRanking = []
+        console.warn('No se pudo cargar el ranking:', error)
       }
+      if (this.rankingTitle !== titulo) return // ya se cerró o se abrió otro
+      this.currentRanking = entradas ?? []
+      this.rankingEstado = entradas ? 'listo' : 'error'
     },
     closeRanking() {
       this.showRanking = false
       this.currentRanking = []
       this.rankingTitle = ''
-    },
-    goToLogin() {
-      this.$router.push({ name: 'Login' })
     },
   },
 }
@@ -108,6 +106,17 @@ export default {
   text-align: center;
   padding: 3rem 1rem;
   color: white;
+}
+
+.account-link {
+  position: absolute;
+  top: 1.25rem;
+  left: 1.25rem;
+  padding: 0.5rem 1rem;
+  border-radius: 1rem;
+  background: linear-gradient(135deg, #b45309, #d97706);
+  color: white;
+  font-weight: 600;
 }
 
 .header h1 {
@@ -222,6 +231,10 @@ export default {
 }
 
 @media (max-width: 768px) {
+  .header {
+    padding-top: 5rem;
+  }
+
   .header h1 {
     font-size: 2rem;
   }

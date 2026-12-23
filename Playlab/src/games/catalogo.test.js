@@ -2,14 +2,17 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { GAME_IDS, JUEGOS, RUTAS_JUEGOS } from './catalogo'
 
-const dataSql = readFileSync(
-  new URL('../../../backend-playlab/src/main/resources/data.sql', import.meta.url),
+const juegosSql = readFileSync(
+  new URL(
+    '../../../backend-playlab/src/main/resources/db/migration/V2__juegos.sql',
+    import.meta.url,
+  ),
   'utf8',
 )
 
-// Filas del tipo: (1, 'Dino Rush', 'dino-rush', '...')
+// Filas del tipo: (1, 'Dino Rush', 'dino-rush', 5000)
 const idsDelBackend = Object.fromEntries(
-  [...dataSql.matchAll(/\(\s*(\d+)\s*,\s*'[^']*'\s*,\s*'([^']*)'/g)].map(([, id, code]) => [
+  [...juegosSql.matchAll(/\(\s*(\d+)\s*,\s*'[^']*'\s*,\s*'([^']*)'/g)].map(([, id, code]) => [
     code,
     Number(id),
   ]),
@@ -23,7 +26,7 @@ describe('catálogo de juegos', () => {
     expect(sinRepetidos(JUEGOS.map((j) => j.slug))).toBe(true)
   })
 
-  it('tiene los mismos juegos e ids que data.sql', () => {
+  it('tiene los mismos juegos e ids que la base de datos', () => {
     expect(GAME_IDS).toEqual(idsDelBackend)
   })
 
@@ -35,7 +38,7 @@ describe('catálogo de juegos', () => {
     expect(['keyboard', 'voice', 'gesture']).toEqual(expect.arrayContaining(juego.controles))
   })
 
-  it.each(JUEGOS)('$slug tiene entrada y partida con carga diferida', ({ slug }) => {
+  it.each(JUEGOS)('$slug tiene elección de control y partida, con carga diferida', ({ slug }) => {
     for (const path of [`/juegos/${slug}`, `/juegos/${slug}/jugar`]) {
       expect(RUTAS_JUEGOS.find((r) => r.path === path)?.component).toBeTypeOf('function')
     }

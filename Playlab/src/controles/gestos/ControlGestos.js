@@ -11,6 +11,7 @@ const CONFIANZA_MINIMA = 0.5
  */
 export default class ControlGestos extends ControlConDispositivo {
   #acciones
+  #confirmar
   #crearReconocedor
   #callbacksDeteccion = new Set()
   #actual = null
@@ -20,10 +21,14 @@ export default class ControlGestos extends ControlConDispositivo {
 
   /**
    * @param {Record<string, string>} acciones - acción de cada gesto, p. ej. `{ palma: 'arriba' }`
+   * @param {object} [opciones]
+   * @param {number} [opciones.confirmar] - ms que debe mantenerse un gesto. Subirlo si un gesto de paso
+   *   cuesta caro; bajarlo hace el control más rápido.
    */
-  constructor(acciones, { crearReconocedor = () => new ReconocedorGestos() } = {}) {
+  constructor(acciones, { confirmar, crearReconocedor = () => new ReconocedorGestos() } = {}) {
     super('camara')
     this.#acciones = acciones
+    this.#confirmar = confirmar
     this.#crearReconocedor = crearReconocedor
   }
 
@@ -60,7 +65,7 @@ export default class ControlGestos extends ControlConDispositivo {
     await carga
     if (!sesion.abierta) return
 
-    const estabilizador = new EstabilizadorGestos()
+    const estabilizador = new EstabilizadorGestos(this.#confirmar)
     await reconocedor.observar(
       flujo,
       (resultado) => this.#alResultado(estabilizador, resultado),

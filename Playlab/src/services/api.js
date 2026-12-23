@@ -1,80 +1,53 @@
-const API_URL = 'http://localhost:8080'
+import { cerrarSesion, sesion } from './sesion'
 
-export const getAuthHeader = () => {
-  const token = localStorage.getItem('jwt_token')
-  return token ? { Authorization: `Bearer ${token}` } : {}
+// Vacía si el front y la API comparten dominio. Ver .env.example
+const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
+
+/** `estado` es el código HTTP, o 0 si no hubo respuesta. `errores` trae el motivo por campo. */
+export class ErrorDeApi extends Error {
+  constructor(mensaje, estado, errores = {}) {
+    super(mensaje)
+    this.name = 'ErrorDeApi'
+    this.estado = estado
+    this.errores = errores
+  }
 }
 
-export const api = {
-  async login(username, password) {
-    const response = await fetch(`${API_URL}/auth/log-in`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password }),
-    })
-    if (!response.ok) throw new Error('Login failed')
-    const data = await response.json()
-    if (data.status && data.jwt) {
-      localStorage.setItem('jwt_token', data.jwt)
-      localStorage.setItem('username', data.username)
-    }
-    return data
-  },
-
-  async register(username, password) {
-    const response = await fetch(`${API_URL}/auth/sign-up`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        username,
-        password,
-        roleRequest: {
-          roleListName: ['PLAYER'],
-        },
-      }),
-    })
-    if (!response.ok) throw new Error('Registration failed')
-    const data = await response.json()
-    if (data.status && data.jwt) {
-      localStorage.setItem('jwt_token', data.jwt)
-      localStorage.setItem('username', data.username)
-    }
-    return data
-  },
-
-  logout() {
-    localStorage.removeItem('jwt_token')
-    localStorage.removeItem('username')
-  },
-
-  async postScore(gameId, score) {
-    const response = await fetch(`${API_URL}/api/scores`, {
-      method: 'POST',
+async function pedir(ruta, { datos, conSesion = false } = {}) {
+  const token = conSesion ? sesion.value?.token : null
+  let respuesta
+  try {
+    respuesta = await fetch(API_URL + ruta, {
+      method: datos ? 'POST' : 'GET',
       headers: {
-        'Content-Type': 'application/json',
-        ...getAuthHeader(),
+        ...(datos && { 'Content-Type': 'application/json' }),
+        ...(token && { Authorization: `Bearer ${token}` }),
       },
-      body: JSON.stringify({ gameId, score }),
+      body: datos && JSON.stringify(datos),
     })
-    if (!response.ok) throw new Error('Failed to post score')
-    return response.json()
-  },
+  } catch {
+    throw new ErrorDeApi('No se pudo conectar con el servidor. Inténtalo de nuevo.', 0)
+  }
 
-  async getLeaderboard(gameId, limit = 15) {
-    const response = await fetch(
-      `${API_URL}/api/scores/leaderboard?gameId=${gameId}&limit=${limit}`,
-      {
-        method: 'GET',
-        headers: {
-          ...getAuthHeader(),
-        },
-      },
-    )
-    if (!response.ok) throw new Error('Failed to fetch leaderboard')
-    return response.json()
-  },
+  const contenido = await respuesta.json().catch(() => null)
+  if (respuesta.ok) return contenido
 
-  isAuthenticated() {
-    return !!localStorage.getItem('jwt_token')
-  },
+  // Si mientras tanto se abrió otra sesión, esa sigue siendo válida
+  if (respuesta.status === 401 && token && token === sesion.value?.token) cerrarSesion()
+  throw new ErrorDeApi(
+    contenido?.detail ?? 'Ocurrió un error inesperado.',
+    respuesta.status,
+    contenido?.errors,
+  )
+}
+
+/** Único cliente HTTP. Las acciones de la cuenta están en `cuenta.js`. */
+export const api = {
+  entrar: (username, password) => pedir('/auth/log-in', { datos: { username, password } }),
+  registrar: (username, password) => pedir('/auth/sign-up', { datos: { username, password } }),
+  perfil: () => pedir('/api/profile', { conSesion: true }),
+  enviarPuntaje: (gameId, score) =>
+    pedir('/api/scores', { datos: { gameId, score }, conSesion: true }),
+  ranking: (gameId, limite = 15) =>
+    pedir(`/api/scores/leaderboard?gameId=${gameId}&limit=${limite}`),
 }

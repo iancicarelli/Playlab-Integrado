@@ -4,8 +4,8 @@ import EstabilizadorGestos from './EstabilizadorGestos'
 import { GESTOS, nombreDeGesto } from './gestos'
 
 /** Pasa pares [gesto, ms] y devuelve el gesto vigente tras cada uno. */
-const procesar = (cuadros) => {
-  const estabilizador = new EstabilizadorGestos()
+const procesar = (cuadros, confirmar) => {
+  const estabilizador = new EstabilizadorGestos(confirmar)
   return cuadros.map(([gesto, ms]) => estabilizador.agregar(gesto, ms))
 }
 
@@ -54,6 +54,30 @@ describe('EstabilizadorGestos', () => {
         [null, 350],
       ]),
     ).toEqual([null, 'palma', 'palma', null])
+  })
+
+  it('puede exigir más tiempo, y un parpadeo no lo reinicia', () => {
+    const cuadros = [
+      ['palma', 0],
+      ['palma', 200],
+      [null, 250],
+      ['palma', 300],
+      ['palma', 499],
+      ['palma', 500],
+    ]
+    expect(procesar(cuadros, 500)).toEqual([null, null, null, null, null, 'palma'])
+  })
+
+  it('al exigir más tiempo, bajar la mano sí reinicia la cuenta', () => {
+    const cuadros = [
+      ['palma', 0],
+      ['palma', 200],
+      [null, 250],
+      [null, 350],
+      ['palma', 400],
+      ['palma', 600],
+    ]
+    expect(procesar(cuadros, 500).at(-1)).toBeNull()
   })
 })
 

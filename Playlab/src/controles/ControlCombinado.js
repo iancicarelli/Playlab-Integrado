@@ -32,3 +32,10 @@ export default class ControlCombinado extends Control {
 /** Control del modo `keyboard`: teclado y pantalla táctil a la vez. */
 export const crearTecladoYTactil = () =>
   new ControlCombinado([new ControlTeclado(), new ControlTactil()])
+
+/** Igual, para juegos de un solo botón: tocar actúa al instante y no hay deslizamientos. */
+export const crearTecladoYToque = () =>
+  new ControlCombinado([
+    new ControlTeclado(),
+    new ControlTactil(undefined, undefined, { desliza: false }),
+  ])

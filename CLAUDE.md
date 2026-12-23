@@ -6,7 +6,7 @@ dejarlo como **proyecto de portafolio**, siguiendo el modelo de Venator (se prue
 README para reclutadores, identidad visual propia).
 
 - `Playlab/`: front en Vue 3 + Vite 7 + Tailwind 4 (JavaScript, sin TypeScript).
-- `backend-playlab/`: API en Spring Boot 3.3, Java 17, MySQL 8.4 y JWT.
+- `backend-playlab/`: API en Spring Boot 4.2, Java 17, MySQL 8.4 y JWT.
 - `Documentation/`: diagramas C4/BPMN y PDF del curso (2025). Históricos: hablan de PostgreSQL y de
   módulos que no existen. Ante una diferencia, manda el código.
 - `Capturas/`: imágenes del README.
@@ -26,32 +26,34 @@ npm run format
 
 # Backend: el .env es obligatorio también con Docker
 cd backend-playlab
-cp .env.example .env          # y poner JWT_PRIVATE_KEY (openssl rand -base64 32)
+cp .env.example .env          # y poner JWT_PRIVATE_KEY (openssl rand -base64 32): sin ella no arranca
 docker compose up --build     # API en :8080, MySQL en :3306
-./mvnw spring-boot:run        # sin Docker; usa root sin clave en localhost:3306/db-playlab
+docker compose up -d db       # solo la base, para usar la API con el comando siguiente
+./mvnw spring-boot:run
+./mvnw test                   # necesita Docker: levanta su propio MySQL
 ```
 
-El CI (`.github/workflows/ci.yml`) revisa, prueba y compila el front, y compila el backend. Solo hay
-pruebas de los controles, el catálogo, la partida, el audio y la lógica de Snake; el backend no tiene. Usuario sembrado:
-`tester` / `123`.
+Si el puerto 3306 está ocupado, cambiar `MYSQL_PORT` en `.env`. El CI (`.github/workflows/ci.yml`)
+revisa, prueba y compila el front y el backend. No hay usuarios sembrados: se crean con el registro.
 
 ## Front: cómo está hecho hoy
 
-Snake usa la pantalla común; los otros tres todavía resuelven por su cuenta motor, controles, HUD y fin
-de partida:
+Los cuatro juegos usan Phaser 4 y la pantalla común. Cada uno vive en `src/games/<juego>/`:
 
-| Juego | Código | Motor | Gestos | Voz |
-|---|---|---|---|---|
-| Dino Rush | `games/dino-rush/DinoGestureRush.vue` | p5 1.4.0 (CDN) | MediaPipe Hands | volumen del micrófono |
-| UFO Evader | `games/ufo-evader/UfoEvader.vue` | p5 0.9.0 (CDN) | MediaPipe Hands | volumen del micrófono |
-| Snake Eater | `games/snake-eater/` | Phaser 4 (npm) | `controles/gestos` | `controles/voz` (palabras) |
-| Simon Gesture | `games/simon-gesture/Logic/` | p5 1.9.3 (CDN) | Teachable Machine (remoto) | no tiene |
+| Juego | Reglas | Gestos | Voz |
+|---|---|---|---|
+| Dino Rush | `Carrera.js` | palma: saltar | volumen |
+| UFO Evader | `Vuelo.js` | palma: subir | volumen |
+| Snake Eater | `EscenaSnake.js` y `entities/` | cuatro gestos, uno por dirección | palabras |
+| Simon Gesture | `Memoria.js` | los siete que reconoce MediaPipe | no tiene |
 
-- Simon se juega solo con manos. Su modelo actual clasifica la imagen completa, por eso se rehará con
-  detección de manos (`docs/PLAN.md`, 4.3).
+- Las reglas van en una clase sin Phaser, con pruebas; la escena solo la hace avanzar y la dibuja. Así
+  el arte cambia sin tocarlas. Dino y UFO tienen además un jugador automático en sus pruebas: si falla
+  al cambiar velocidades o tamaños, el juego quedó demasiado difícil.
+- Simon se juega con manos; el teclado y los botones en pantalla son la alternativa sin cámara.
 - `src/controles/` tiene el contrato común de entrada (`iniciar`, `alActuar`, `detener`; ver
   `Control.js`), teclado, táctil, gestos (`ControlGestos`), palabras (`ControlPalabras`) y volumen
-  (`ControlVolumen`). Por ahora solo lo usa Snake.
+  (`ControlVolumen`). Los juegos de un botón usan `crearTecladoYToque()`: el toque actúa al instante.
 - En los componentes se usan con `useControl()`, que apaga cámara y micrófono al salir. Un control
   nuevo con cámara o micrófono extiende `ControlConDispositivo` y registra en la sesión lo que abre.
 - MediaPipe Tasks Vision corre en un worker (`trabajadorGestos.js`) que bloquea toda petición externa:
@@ -63,40 +65,35 @@ de partida:
   `games/snake-eater/`). La escena recibe acciones y avisa con `sumar()` y `terminar()`: no conoce el
   control ni la interfaz.
 - En las escenas, medir el tiempo con `delta` y no con `Date.now()`, para que la pausa lo detenga.
-- La mejor marca se guarda en el navegador (`mejoresMarcas.js`), aparte del ranking.
-- Las pantallas de bienvenida de Dino, UFO y Simon están en `src/views/<juego>/`. El control elegido viaja en la URL:
-  `?control=` (`keyboard`, `voice` o `gesture`).
+- La mejor marca se guarda en el navegador (`mejoresMarcas.js`), separada por cuenta; al entrar se
+  completa con la del servidor.
+- El control elegido viaja en la URL: `?control=` (`keyboard`, `voice` o `gesture`).
 - `src/games/catalogo.js` es la única lista de juegos: de ahí salen la portada, el ranking, las rutas
-  (`/juegos/:juego`, `/juegos/:juego/jugar` y las pantallas intermedias) y `GAME_IDS`. Sus ids deben
-  coincidir con `backend-playlab/src/main/resources/data.sql`; una prueba lo revisa.
+  (`/juegos/:juego` y `/juegos/:juego/jugar`) y `GAME_IDS`. Sus ids deben
+  coincidir con `V2__juegos.sql` del backend; una prueba lo revisa.
 - La portada no debe descargar código de los juegos: importarlos solo con `() => import()`.
-- `src/services/AudioStore.js` es el único manejo de música y efectos; recuerda volumen y silencio. La
-  música de Simon la indica `meta.musica` de la ruta; la de los juegos migrados, su definición.
-- `src/services/api.js` es el único cliente HTTP.
+- `src/services/AudioStore.js` es el único manejo de música, efectos y notas; recuerda volumen y
+  silencio. La música de cada juego la indica su definición.
+- `src/services/`: `api.js` es el único cliente HTTP, `sesion.js` guarda la sesión y `cuenta.js` reúne
+  entrar, salir y enviar puntajes. Un puntaje que no se pudo enviar (sin cuenta, sesión vencida o sin
+  conexión) queda en `puntajesPendientes.js` y sale al entrar o con el siguiente.
+- La dirección de la API es `VITE_API_URL` (`Playlab/.env.example`); por defecto, `localhost:8080`.
 - `@/` apunta a `Playlab/src/`.
 
 ## Backend
 
-Capas `controller → service → persistence`. `/auth/log-in`, `/auth/sign-up` y `/auth/validate-token`
-son públicos; todo lo demás exige `Authorization: Bearer`. El token dura 30 minutos y no se renueva.
-La lista de endpoints está en `backend-playlab/README.md`.
+Capas `controller → service → persistence`; seguridad y límites en `config`. Endpoints y reglas, en
+`backend-playlab/README.md`.
 
-## Problemas conocidos (comprobados el 2026-12-23)
-
-Quitar cada línea al corregirla.
-
-- **Dino Rush no arranca** si es el primer juego que se abre: espera `p5.dom.min.js` 1.4.0, que da
-  404 en cdnjs. Solo funciona si otro juego ya cargó p5, y entonces usa esa versión.
-- **Cámara y micrófono quedan encendidos** al salir de Dino (gestos y voz) y de UFO (voz). En
-  `onUnmounted` los refs del template ya son `null`: guardar el stream en una variable propia.
-- `api.js` tiene fijo `http://localhost:8080`; no hay variable de entorno.
-- Los puntajes no se guardan si no hay sesión, y el ranking responde 401 a visitantes (la interfaz lo
-  muestra como "Sin puntajes aún").
-- `username` no es único: registrar un nombre repetido funciona y deja a ambas cuentas sin acceso.
-- Una clave incorrecta responde 500 en lugar de 401.
-- El puntaje lo declara el cliente y se acepta cualquier valor.
-- CORS acepta cualquier origen con credenciales (`SecurityConfig`).
-- `ddl-auto=create-drop`: la base se borra en cada reinicio.
+- Son públicos el registro, el inicio de sesión y el ranking; lo demás exige `Authorization: Bearer`. El
+  token dura 7 días. No hay roles.
+- Las tablas las crea Flyway (`src/main/resources/db/migration`). No editar una migración publicada:
+  agregar otra. Hibernate solo valida.
+- `score` guarda una fila por jugador y juego: su mejor marca. El tope por juego está en
+  `game.max_score`; revisarlo si cambian los puntos de un juego.
+- Las reglas de usuario y clave están repetidas en `AuthController.java` y en `cuenta.js`.
+- El puntaje se calcula en el navegador y se puede falsificar: el tope solo evita lo absurdo.
+- Los límites por IP (`RequestLimitsFilter`) viven en memoria: valen para una sola instancia.
 
 ## Convenciones
 

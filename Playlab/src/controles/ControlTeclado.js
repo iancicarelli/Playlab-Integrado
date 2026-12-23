@@ -15,11 +15,14 @@ const TECLAS = {
 
 export default class ControlTeclado extends Control {
   #ventana
+  #teclas
   #escucha = null
 
-  constructor(ventana = window) {
+  /** @param {Record<string, string>} [teclas] - acción de cada `code` */
+  constructor(ventana = window, teclas = TECLAS) {
     super()
     this.#ventana = ventana
+    this.#teclas = teclas
   }
 
   iniciar() {
@@ -40,7 +43,7 @@ export default class ControlTeclado extends Control {
   }
 
   #alPresionar(evento) {
-    const nombre = TECLAS[evento.code]
+    const nombre = this.#teclas[evento.code]
     if (!nombre || evento.ctrlKey || evento.altKey || evento.metaKey) return
     if (evento.target?.closest?.('input, textarea, select')) return
     // Espacio debe seguir activando el botón o enlace que tenga el foco
@@ -51,7 +54,7 @@ export default class ControlTeclado extends Control {
   }
 
   #alSoltar(evento) {
-    const nombre = TECLAS[evento.code]
+    const nombre = this.#teclas[evento.code]
     if (nombre) this.terminar(nombre, evento.code)
   }
 }

@@ -1,106 +1,87 @@
 package com.backend_playlab.service;
 
-import com.backend_playlab.controller.dto.score.ScoreRecordResponse;
-import com.backend_playlab.controller.dto.score.ScoreSubmissionRequest;
-import com.backend_playlab.controller.dto.score.ScoreboardResponse;
-import com.backend_playlab.exception.ForbiddenActionException;
-import com.backend_playlab.exception.ResourceNotFoundException;
-import com.backend_playlab.persistence.entity.GameEntity;
-import com.backend_playlab.persistence.entity.ScoreEntity;
-import com.backend_playlab.persistence.entity.UserEntity;
-import com.backend_playlab.persistence.repository.GameRepository;
-import com.backend_playlab.persistence.repository.ScoreRepository;
-import com.backend_playlab.persistence.repository.UserRepository;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
+import com.backend_playlab.persistence.Game;
+import com.backend_playlab.persistence.GameRepository;
+import com.backend_playlab.persistence.Player;
+import com.backend_playlab.persistence.PlayerRepository;
+import com.backend_playlab.persistence.ScoreRepository;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
-import java.util.Objects;
+import org.springframework.data.domain.Limit;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class ScoreService {
 
-    private final ScoreRepository scoreRepository;
-    private final UserRepository userRepository;
-    private final GameRepository gameRepository;
+    public record RankingEntry(String username, long score, Instant achievedAt) {}
 
-    public ScoreService(ScoreRepository scoreRepository,
-                        UserRepository userRepository,
-                        GameRepository gameRepository) {
-        this.scoreRepository = scoreRepository;
-        this.userRepository = userRepository;
-        this.gameRepository = gameRepository;
-    }
+    public record Ranking(Long gameId, List<RankingEntry> entries) {}
 
-    @Transactional
-    public ScoreRecordResponse submitScore(ScoreSubmissionRequest request, String authenticatedUsername) {
-        if (authenticatedUsername == null) {
-            throw new ForbiddenActionException("Authentication is required to submit scores");
-        }
+    public record BestScore(Long gameId, long score, Instant achievedAt) {}
 
-        UserEntity user = userRepository.findUserByUsername(authenticatedUsername)
-                .orElseThrow(() -> new ResourceNotFoundException("Player not found"));
+    public record Profile(String username, List<BestScore> scores) {}
 
-        GameEntity game = gameRepository.findById(request.gameId())
-                .orElseThrow(() -> new ResourceNotFoundException("Game not found"));
+    private final ScoreRepository scores;
+    private final GameRepository games;
+    private final PlayerRepository players;
+    private final Clock clock;
 
-        ScoreEntity entity = ScoreEntity.builder()
-                .user(user)
-                .game(game)
-                .score(request.score())
-                .build();
-
-        ScoreEntity saved = scoreRepository.save(entity);
-        return mapToResponse(saved);
+    public ScoreService(ScoreRepository scores, GameRepository games, PlayerRepository players, Clock clock) {
+        this.scores = scores;
+        this.games = games;
+        this.players = players;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
-    public ScoreRecordResponse getScoreForPlayerAndGame(Long playerId, Long gameId) {
-        ScoreEntity entity = scoreRepository.findFirstByUser_IdAndGame_IdOrderByScoreDescCreatedAtDesc(playerId, gameId)
-                .orElseThrow(() -> new ResourceNotFoundException("Score not found for player and game"));
-        return mapToResponse(entity);
+    public Ranking ranking(Long gameId, int limit) {
+        findGame(gameId);
+        List<RankingEntry> entries = scores
+                .findByGameIdOrderByBestDescAchievedAtAscIdAsc(gameId, Limit.of(limit))
+                .stream()
+                .map(s -> new RankingEntry(s.getPlayer().getUsername(), s.getBest(), s.getAchievedAt()))
+                .toList();
+        return new Ranking(gameId, entries);
+    }
+
+    /**
+     * Con el aislamiento por defecto de MySQL, un envío simultáneo podría no ver la marca recién
+     * guardada por el otro.
+     *
+     * @return la mejor marca del jugador después de guardar
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public BestScore submit(Long playerId, Long gameId, long points) {
+        findPlayer(playerId);
+        if (points > findGame(gameId).getMaxScore()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ese puntaje no es posible en este juego.");
+        }
+        scores.saveBest(playerId, gameId, points, clock.instant());
+        var best = scores.findByPlayerIdAndGameId(playerId, gameId);
+        return new BestScore(gameId, best.getBest(), best.getAchievedAt());
     }
 
     @Transactional(readOnly = true)
-    public ScoreboardResponse getLeaderboardForGame(Long gameId) {
-        GameEntity game = gameRepository.findById(gameId)
-                .orElseThrow(() -> new ResourceNotFoundException("Game not found"));
-
-        List<ScoreEntity> entries = scoreRepository.findByGame_IdOrderByScoreDescCreatedAtAsc(gameId);
-        if (entries.isEmpty()) {
-            throw new ResourceNotFoundException("No scores registered for this game yet");
-        }
-
-        List<ScoreRecordResponse> responses = entries.stream().map(this::mapToResponse).toList();
-        return new ScoreboardResponse(game.getId(), game.getName(), responses);
+    public Profile profile(Long playerId) {
+        List<BestScore> best = scores.findByPlayerIdOrderByGameId(playerId).stream()
+                .map(s -> new BestScore(s.getGame().getId(), s.getBest(), s.getAchievedAt()))
+                .toList();
+        return new Profile(findPlayer(playerId).getUsername(), best);
     }
 
-    @Transactional(readOnly = true)
-    public ScoreboardResponse getTopScoresForGame(Long gameId, int limit) {
-        int sanitizedLimit = limit > 0 ? Math.min(limit, 50) : 15;
-
-        GameEntity game = gameRepository.findById(gameId)
-                .orElseThrow(() -> new ResourceNotFoundException("Game not found"));
-
-        List<ScoreEntity> entries = scoreRepository.findByGame_IdOrderByScoreDescCreatedAtAsc(gameId, PageRequest.of(0, sanitizedLimit));
-        if (entries.isEmpty()) {
-            throw new ResourceNotFoundException("No scores registered for this game yet");
-        }
-
-        List<ScoreRecordResponse> responses = entries.stream().map(this::mapToResponse).toList();
-        return new ScoreboardResponse(game.getId(), game.getName(), responses);
+    private Game findGame(Long gameId) {
+        return games.findById(gameId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ese juego no existe."));
     }
 
-    private ScoreRecordResponse mapToResponse(ScoreEntity entity) {
-        return new ScoreRecordResponse(
-                entity.getId(),
-                entity.getUser().getId(),
-                entity.getUser().getUsername(),
-                entity.getGame().getId(),
-                entity.getGame().getName(),
-                entity.getScore(),
-                entity.getCreatedAt()
-        );
+    /** Un token puede sobrevivir a su cuenta: en ese caso hay que volver a iniciar sesión. */
+    private Player findPlayer(Long playerId) {
+        return players.findById(playerId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Inicia sesión para continuar."));
     }
 }

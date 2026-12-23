@@ -1,8 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { RUTAS_JUEGOS } from '@/games/catalogo'
 import LandingpageView from '@/views/LandingpageView.vue'
-import LoginView from '@/views/LoginView.vue'
-import RegisterView from '@/views/RegisterView.vue'
+import { haySesion } from '@/services/sesion'
 
 // Banco de pruebas para revisar los controles con manos y voz reales
 const RUTAS_DE_DESARROLLO = import.meta.env.DEV
@@ -20,12 +19,18 @@ const router = createRouter({
     {
       path: '/login',
       name: 'Login',
-      component: LoginView,
+      component: () => import('@/views/CuentaView.vue'),
     },
     {
       path: '/register',
       name: 'Register',
-      component: RegisterView,
+      component: () => import('@/views/CuentaView.vue'),
+    },
+    {
+      path: '/perfil',
+      name: 'perfil',
+      component: () => import('@/views/PerfilView.vue'),
+      beforeEnter: () => haySesion() || { name: 'Login', query: { volver: '/perfil' } },
     },
     ...RUTAS_JUEGOS,
     ...RUTAS_DE_DESARROLLO,

@@ -27,9 +27,9 @@ propio sitio. Falta probar con manos reales (2.2).
 
 ## Para la sesión que implementa
 
-**Avance**: fase 1 (`6cc5dc3`, `db10c4e` y `ae67342`, cuyo mensaje dice «fase 1.5») y fase 2 (`54a90db`
-y `0cb38fd`) hechas. Fase 3 implementada, sin commit: falta el visto bueno del dueño. **Antes de migrar
-otro juego se revisa esta base**; después sigue la 6.1.
+**Avance**: fases 1 (`6cc5dc3`, `db10c4e` y `ae67342`, cuyo mensaje dice «fase 1.5»), 2 (`54a90db` y
+`0cb38fd`) y 3 (`4259eb6`) hechas. Fase 4 aprobada, sin commit. Fase 5 implementada, sin commit: falta
+el visto bueno del dueño. Sigue la 6.1.
 
 1. Leer `CLAUDE.md` y este plan. Una subfase por vez; mostrar el resultado y esperar el visto bueno.
 2. Los commits los hace solo el dueño.
@@ -81,6 +81,27 @@ Notas de la **fase 3** (2026-12-23):
 - La mejor marca del HUD es la del navegador. Unirla con la cuenta es de la 5.6.
 - Un puntaje de 0 no se envía al ranking.
 - El aspecto es provisorio: se define en la 6.1.
+
+Notas de la **fase 4** (2026-12-23):
+- El arte es el anterior. Las reglas están separadas del dibujo, para cambiarlo en la 6.1 y 6.3 sin
+  rehacer los juegos.
+- UFO conserva su dificultad progresiva, con dos cambios: los asteroides ocupan todo el alto (antes
+  quedaba una franja segura arriba) y en el máximo salen cada 1,4 s y no cada 1,17 s, porque a veces
+  dos seguidos no dejaban paso. La nave flota hasta el primer impulso.
+- Simon: 3 vidas, 8 s por gesto y 1 punto por ronda. No hay dos gestos iguales seguidos, para no
+  obligar a bajar la mano.
+- Dino y UFO todavía no tienen sonido (6.3). La música de Simon pesa 2,7 MB (6.5).
+- Falta probar con manos, voz y un teléfono reales. Pulgar abajo y «te quiero», que usa Simon, siguen
+  sin probarse con la cámara.
+
+Notas de la **fase 5** (2026-12-23):
+- Spring Boot pasó de 3.3 a 4.2, porque la 3 ya no recibe parches gratuitos.
+- Se eliminó lo que el front no usaba: roles, permisos, catálogo de juegos por API, perfil de otros
+  jugadores, `validate-token` y `logout`. Solo se guarda la mejor marca, no cada partida.
+- Los límites por IP confían en `X-Forwarded-For` solo si la conexión viene de una red privada: el
+  proxy de la 7.1 debe enviarlo, y el puerto de la API no debe quedar expuesto.
+- Las contraseñas no se pueden recuperar, porque no se pide correo. El registro lo avisa.
+- Las páginas de cuenta y perfil tienen un aspecto provisorio (6.2).
 
 ## Arquitectura objetivo
 
@@ -153,22 +174,22 @@ Simon, consola con botones de colores y guante gigante (reemplaza la pizarra).
 
 ## Fase 3 · Pantalla de juego común
 
-- **3.1 Flujo.** `PantallaJuego` con selección de control, calibración, cuenta regresiva, pausa,
+- **3.1 Flujo.** ✅ 2026-12-23. `PantallaJuego` con selección de control, calibración, cuenta regresiva, pausa,
   resultado y reinicio.
-- **3.2 HUD.** Puntaje, mejor marca, control activo, volumen y salir, iguales en todos los juegos.
-- **3.3 Audio.** Un solo manejo de música y efectos, con silencio que se recuerda.
-- **3.4 Snake como piloto.** Migrarlo entero a esta base y corregir que la manzana aparezca sobre la
+- **3.2 HUD.** ✅ 2026-12-23. Puntaje, mejor marca, control activo, volumen y salir, iguales en todos los juegos.
+- **3.3 Audio.** ✅ 2026-12-23. Un solo manejo de música y efectos, con silencio que se recuerda.
+- **3.4 Snake como piloto.** ✅ 2026-12-23. Migrarlo entero a esta base y corregir que la manzana aparezca sobre la
   serpiente. *Listo cuando*: Snake usa solo piezas comunes. **Aquí se revisa la base antes de migrar
   el resto.**
 
 ## Fase 4 · Migración de los juegos
 
-- **4.1 Dino Rush.** Escena en Phaser; velocidad y obstáculos que aumentan con el tiempo.
-- **4.2 UFO Evader.** Escena en Phaser; conservar la dificultad progresiva actual.
-- **4.3 Simon Gesture.** Rehacer desde cero como juego de memoria: muestra la secuencia, la oculta y
+- **4.1 Dino Rush.** ✅ 2026-12-23. Escena en Phaser; velocidad y obstáculos que aumentan con el tiempo.
+- **4.2 UFO Evader.** ✅ 2026-12-23. Escena en Phaser; conservar la dificultad progresiva actual.
+- **4.3 Simon Gesture.** ✅ 2026-12-23. Rehacer desde cero como juego de memoria: muestra la secuencia, la oculta y
   el jugador la repite; crece un gesto por ronda. Partir con los que MediaPipe ya reconoce: puño,
   palma, índice arriba, pulgar arriba, pulgar abajo, victoria y "te quiero". Teclado como alternativa.
-- **4.4 Retiro de lo antiguo.** Borrar p5, TensorFlow, Teachable Machine y `@mediapipe/hands`.
+- **4.4 Retiro de lo antiguo.** ✅ 2026-12-23. Borrar p5, TensorFlow, Teachable Machine y `@mediapipe/hands`.
 
 *Listo cuando*, para cada juego: funciona con todos sus controles, abierto directo por su URL, en
 computador y teléfono.

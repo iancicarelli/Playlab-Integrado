@@ -1,19 +1,30 @@
 package com.backend_playlab.controller;
 
-import com.backend_playlab.controller.dto.score.ScoreRecordResponse;
-import com.backend_playlab.controller.dto.score.ScoreSubmissionRequest;
-import com.backend_playlab.controller.dto.score.ScoreboardResponse;
 import com.backend_playlab.service.ScoreService;
+import com.backend_playlab.service.ScoreService.BestScore;
+import com.backend_playlab.service.ScoreService.Profile;
+import com.backend_playlab.service.ScoreService.Ranking;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.*;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/scores")
-@CrossOrigin(origins = "*")
+@RequestMapping("/api")
 public class ScoreController {
+
+    public record ScoreRequest(
+            @NotNull(message = "Falta el juego.") Long gameId,
+            @NotNull(message = "Falta el puntaje.")
+            @Min(value = 1, message = "El puntaje debe ser mayor que cero.") Long score) {}
 
     private final ScoreService scoreService;
 
@@ -21,27 +32,24 @@ public class ScoreController {
         this.scoreService = scoreService;
     }
 
-    @GetMapping
-    public ResponseEntity<?> getScores(@RequestParam Long gameId,
-                                       @RequestParam(required = false) Long playerId) {
-        if (playerId != null) {
-            ScoreRecordResponse response = scoreService.getScoreForPlayerAndGame(playerId, gameId);
-            return ResponseEntity.ok(response);
-        }
-        ScoreboardResponse response = scoreService.getLeaderboardForGame(gameId);
-        return ResponseEntity.ok(response);
+    @GetMapping("/scores/leaderboard")
+    public Ranking leaderboard(@RequestParam Long gameId,
+            @RequestParam(defaultValue = "15") @Min(1) @Max(50) int limit) {
+        return scoreService.ranking(gameId, limit);
     }
 
-    @GetMapping("/leaderboard")
-    public ResponseEntity<ScoreboardResponse> getTopScores(@RequestParam Long gameId,
-                                                           @RequestParam(name = "limit", defaultValue = "15") int limit) {
-        return ResponseEntity.ok(scoreService.getTopScoresForGame(gameId, limit));
+    @PostMapping("/scores")
+    public BestScore submit(@AuthenticationPrincipal Jwt jwt, @RequestBody @Valid ScoreRequest request) {
+        return scoreService.submit(playerId(jwt), request.gameId(), request.score());
     }
 
-    @PostMapping
-    public ResponseEntity<ScoreRecordResponse> submitScore(@Valid @RequestBody ScoreSubmissionRequest request,
-                                                           Authentication authentication) {
-        ScoreRecordResponse response = scoreService.submitScore(request, authentication.getName());
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    /** Siempre el perfil de quien tiene la sesión: nadie consulta el de otro. */
+    @GetMapping("/profile")
+    public Profile profile(@AuthenticationPrincipal Jwt jwt) {
+        return scoreService.profile(playerId(jwt));
+    }
+
+    private static Long playerId(Jwt jwt) {
+        return Long.valueOf(jwt.getSubject());
     }
 }

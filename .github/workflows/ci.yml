@@ -34,7 +34,7 @@ jobs:
       - run: npm run build
 
   backend:
-    name: Backend (compilación)
+    name: Backend (pruebas y compilación)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -48,5 +48,5 @@ jobs:
           java-version: 17
           cache: maven
           cache-dependency-path: backend-playlab/pom.xml
-      # Solo compila: las pruebas del backend llegan en la fase 5.5.
-      - run: ./mvnw --batch-mode --no-transfer-progress package -DskipTests
+      # Las pruebas levantan su propio MySQL con Docker
+      - run: ./mvnw --batch-mode --no-transfer-progress package

@@ -22,7 +22,7 @@
               <td>{{ formatScore(entry.score) }}</td>
             </tr>
             <tr v-if="!entries || entries.length === 0">
-              <td colspan="3" class="empty">Sin puntajes aún</td>
+              <td colspan="3" class="empty">{{ MENSAJES[estado] }}</td>
             </tr>
           </tbody>
         </table>
@@ -36,7 +36,16 @@ export default {
   name: 'RankingModal',
   props: {
     title: { type: String, default: 'Ranking' },
-    entries: { type: Array, default: () => [] }
+    entries: { type: Array, default: () => [] },
+    /** 'cargando', 'listo' o 'error' */
+    estado: { type: String, default: 'listo' },
+  },
+  created() {
+    this.MENSAJES = {
+      cargando: 'Cargando…',
+      listo: 'Sin puntajes aún',
+      error: 'No se pudo cargar el ranking. Inténtalo más tarde.',
+    }
   },
   methods: {
     emitClose() {

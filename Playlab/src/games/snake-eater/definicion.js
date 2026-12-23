@@ -32,6 +32,7 @@ export default {
         { icono: '🗣️', texto: 'Di «arriba», «abajo», «izquierda» o «derecha»' },
         { icono: '▶️', texto: 'Di «jugar» para empezar' },
       ],
+      ayuda: 'También puedes decir «jugar»',
       nota: 'Según el navegador, el audio puede procesarse en los servidores de su fabricante.',
     },
     gesture: {

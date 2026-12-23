@@ -29,18 +29,23 @@ function liberarDesplazamiento(elemento) {
  * - Un toque breve avisa al levantar el dedo; si se mantiene quieto, 'accion' dura hasta
  *   soltarlo o hasta que empieza a deslizar.
  *
+ * Con `desliza: false` solo hay 'accion', y empieza al apoyar el dedo: para juegos de un botón, donde
+ * esperar a distinguir un deslizamiento se nota.
+ *
  * Usa toda la página por defecto, así el dedo no tiene que tapar el juego.
  */
 export default class ControlTactil extends Control {
   #elemento
   #ventana
+  #desliza
   #escucha = null
   #dedos = new Map() // pointerId -> { x, y, nombre, espera }
 
-  constructor(elemento = document.documentElement, ventana = window) {
+  constructor(elemento = document.documentElement, ventana = window, { desliza = true } = {}) {
     super()
     this.#elemento = elemento
     this.#ventana = ventana
+    this.#desliza = desliza
   }
 
   iniciar() {
@@ -75,13 +80,17 @@ export default class ControlTactil extends Control {
 
     const { pointerId, clientX: x, clientY: y } = evento
     const dedo = { x, y, nombre: null, espera: null }
-    dedo.espera = setTimeout(() => this.#asignar(pointerId, dedo, 'accion'), ESPERA_MANTENER)
     this.#dedos.set(pointerId, dedo)
+    if (this.#desliza) {
+      dedo.espera = setTimeout(() => this.#asignar(pointerId, dedo, 'accion'), ESPERA_MANTENER)
+    } else {
+      this.#asignar(pointerId, dedo, 'accion')
+    }
   }
 
   #alMover(evento) {
     const dedo = this.#dedos.get(evento.pointerId)
-    if (!dedo) return
+    if (!dedo || !this.#desliza) return
 
     const dx = evento.clientX - dedo.x
     const dy = evento.clientY - dedo.y
