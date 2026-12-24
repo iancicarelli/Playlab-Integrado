@@ -21,7 +21,10 @@ export default function montarJuego(contenedor, { Escena, ancho, alto }, avisos)
     parent: contenedor,
     width: ancho,
     height: alto,
-    backgroundColor: '#111',
+    // El fondo lo pone la pantalla de la máquina. Con un lienzo opaco, Chromium deja una franja vacía
+    // junto a la ventana en el teléfono
+    transparent: true,
+    pixelArt: true, // sin suavizado
     banner: false,
     audio: { noAudio: true }, // el sonido va por AudioStore
     // Las teclas y toques llegan como acciones desde `src/controles/`

@@ -41,27 +41,26 @@ const porcentaje = (nivel) => `${Math.max(0, Math.min(100, ((nivel - MINIMO) / -
 <style scoped>
 .medidor-volumen {
   position: relative;
-  height: 1.5rem;
-  overflow: hidden;
-  border-radius: 0.375rem;
-  background: #374151;
+  height: 24px;
+  border: 3px solid var(--color-noche0);
+  background: var(--color-noche2);
 }
 
 .nivel {
   height: 100%;
-  background: #9ca3af;
+  background: var(--color-lavanda);
 }
 
 .nivel.activo {
-  background: #84cc16;
+  background: var(--color-verde3);
 }
 
 /* Desde esta marca, la voz cuenta como acción */
 .umbral {
   position: absolute;
-  top: 0;
-  width: 3px;
-  height: 100%;
-  background: #fff;
+  top: -3px;
+  width: 6px;
+  height: 24px;
+  background: var(--color-rojo2);
 }
 </style>

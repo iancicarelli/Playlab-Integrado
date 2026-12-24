@@ -1,0 +1,7 @@
+# Sitio para el proxy Caddy. Cambia la dirección antes de copiarlo.
+playlab.ejemplo.cl {
+	header Strict-Transport-Security "max-age=31536000"
+	header -Server
+	encode zstd gzip
+	reverse_proxy playlab-web:8080
+}

@@ -8,15 +8,13 @@
         v-for="(opcion, clave) in OPCIONES"
         :key="clave"
         type="button"
-        class="cursor-pointer rounded border px-3 py-1"
-        :class="{ 'bg-black text-white': clave === tipo }"
+        class="boton dos"
+        :aria-pressed="clave === tipo"
         @click="elegir(clave)"
       >
         {{ opcion.nombre }}
       </button>
-      <button type="button" class="cursor-pointer rounded border px-3 py-1" @click="apagar">
-        Detener
-      </button>
+      <button type="button" class="boton dos" @click="apagar">Detener</button>
     </div>
 
     <p>
@@ -30,6 +28,7 @@
       v-if="!['listo', 'detenido'].includes(estado)"
       :estado="estado"
       :error="error"
+      :descarga="descarga"
       :tipo="tipo === 'gestos' ? 'gesture' : 'voice'"
       @reintentar="reintentar"
       @teclado="elegir('teclado')"
@@ -68,7 +67,7 @@ const OPCIONES = {
   volumen: { nombre: 'Voz: volumen', crear: () => new ControlVolumen() },
 }
 
-const { control, estado, error, usar, reintentar, detener } = useControl()
+const { control, estado, error, descarga, usar, reintentar, detener } = useControl()
 const tipo = ref(null)
 const registro = ref([])
 const confianza = ref(0)

@@ -1,23 +1,40 @@
 <template>
-  <div class="seleccion">
-    <router-link to="/" class="salir">← Todos los juegos</router-link>
-    <h1>{{ juego.nombre }}</h1>
-    <p>{{ definicion.objetivo }}</p>
-    <h2>¿Cómo quieres jugar?</h2>
-    <ul>
-      <li v-for="opcion in opciones" :key="opcion.tipo">
-        <button type="button" :disabled="!opcion.disponible" @click="elegir(opcion.tipo)">
-          <span class="icono" aria-hidden="true">{{ opcion.icono }}</span>
-          <strong>{{ opcion.nombre }}</strong>
-          <span>{{ opcion.disponible ? opcion.resumen : 'No disponible en este navegador.' }}</span>
-        </button>
-      </li>
-    </ul>
+  <div class="sala" :style="{ backgroundImage: fondoMuro() }">
+    <BarraSitio />
+    <div class="eleccion">
+      <MaquinaArcade :slug="juego.slug" class="maquina" />
+      <div>
+        <h1>{{ juego.nombre }}</h1>
+        <p class="objetivo">{{ definicion.objetivo }}</p>
+        <h2>¿Cómo quieres jugar?</h2>
+        <ul>
+          <li v-for="opcion in opciones" :key="opcion.tipo">
+            <button type="button" :disabled="!opcion.disponible" @click="elegir(opcion.tipo)">
+              <span class="dibujo">
+                <DibujoPixel
+                  :nombre="opcion.dibujo"
+                  :escala="opcion.tipo === 'gesture' ? 1.5 : 3"
+                />
+              </span>
+              <span>
+                <strong>{{ opcion.nombre }}</strong>
+                {{ opcion.disponible ? opcion.resumen : 'No disponible en este navegador.' }}
+              </span>
+            </button>
+          </li>
+        </ul>
+        <router-link to="/" class="enlace">Todos los juegos</router-link>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
 import { useRouter } from 'vue-router'
+import { fondoMuro } from '@/arte/sala'
+import DibujoPixel from '@/components/arte/DibujoPixel.vue'
+import MaquinaArcade from '@/components/arte/MaquinaArcade.vue'
+import BarraSitio from '@/components/BarraSitio.vue'
 import { TIPOS_DE_CONTROL } from '@/controles/tipos'
 import { JUEGOS } from '@/games/catalogo'
 import { useAudioStore } from '@/services/AudioStore'
@@ -42,74 +59,92 @@ function elegir(control) {
 </script>
 
 <style scoped>
-.seleccion {
+.sala {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
   min-height: 100dvh;
-  padding: 4.5rem 1.5rem 2rem;
-  background: rgb(0 0 0 / 0.6);
-  text-align: center;
 }
 
-.salir {
-  position: absolute;
-  top: 1.25rem;
-  left: 1.25rem;
-  text-decoration: underline;
+.eleccion {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 5vw, 72px);
+  width: min(1040px, 100%);
+  margin: auto;
+  padding: 12px max(4vw, 16px) 40px;
 }
 
 h1 {
-  font-size: 2.5rem;
-  font-weight: 800;
+  font-size: clamp(38px, 5vw, 60px);
+  text-shadow: 0 4px 0 var(--ambiente);
+}
+
+.objetivo {
+  max-width: 46ch;
+  margin: 14px 0 26px;
 }
 
 h2 {
-  margin-top: 1rem;
-  font-size: 1.25rem;
-  font-weight: 600;
-}
-
-p {
-  max-width: 34rem;
+  font-size: 24px;
 }
 
 ul {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  gap: 1rem;
-  width: 100%;
-  max-width: 48rem;
+  gap: 12px;
+  margin: 14px 0 22px;
 }
 
 button {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 0.25rem;
+  gap: 18px;
   width: 100%;
-  height: 100%;
-  padding: 1.25rem;
-  border: 2px solid #84cc16;
-  border-radius: 0.75rem;
-  background: rgb(0 0 0 / 0.65);
-  cursor: pointer;
+  min-height: 84px;
+  padding: 10px 18px 14px;
+  border: 3px solid var(--color-noche0);
+  background: var(--color-noche3);
+  box-shadow:
+    inset 0 -6px var(--color-noche2),
+    inset 0 3px var(--color-lila);
+  text-align: left;
 }
 
-button:hover:not(:disabled),
-button:focus-visible {
-  background: #365314;
+button:hover:not(:disabled) {
+  background: var(--color-lila);
+}
+
+button:active:not(:disabled) {
+  padding-block: 13px 11px;
+  box-shadow: inset 0 3px var(--color-noche2);
 }
 
 button:disabled {
-  border-color: #6b7280;
-  color: #d1d5db;
+  background: var(--color-noche1);
+  box-shadow: none;
+  color: var(--color-lavanda);
   cursor: not-allowed;
 }
 
-.icono {
-  font-size: 2rem;
+.dibujo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+}
+
+strong {
+  display: block;
+  font: 700 22px/1.2 var(--font-titulo);
+}
+
+@media (max-width: 760px) {
+  .eleccion {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .maquina {
+    display: none;
+  }
 }
 </style>

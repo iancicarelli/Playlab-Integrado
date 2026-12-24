@@ -10,6 +10,11 @@ export default defineConfig({
   plugins: [vue(), tailwindcss(), vueDevTools()],
   // Se importa solo dentro del worker: sin esto, Vite lo descubre tarde y recarga la página
   optimizeDeps: { include: ['@mediapipe/tasks-vision'] },
+  build: {
+    // Los efectos se piden con fetch(): incrustados como data:, los bloquearía la política de
+    // seguridad de nginx.conf
+    assetsInlineLimit: (archivo) => (archivo.endsWith('.mp3') ? false : undefined),
+  },
   // El worker de gestos carga MediaPipe con import()
   worker: { format: 'es' },
   resolve: {

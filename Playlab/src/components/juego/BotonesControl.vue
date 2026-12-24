@@ -1,23 +1,25 @@
 <template>
   <div class="botones-control">
     <button
-      v-for="({ accion, icono, nombre }, i) in botones"
+      v-for="({ accion, dibujo, nombre }, i) in botones"
       :key="accion"
       type="button"
       :aria-label="nombre"
       :title="nombre"
       @click="pulsar(accion)"
     >
-      <span aria-hidden="true">{{ icono }}</span>
+      <DibujoPixel :nombre="dibujo" :escala="1.5" />
       <kbd aria-hidden="true">{{ i + 1 }}</kbd>
     </button>
   </div>
 </template>
 
 <script setup>
+import DibujoPixel from '@/components/arte/DibujoPixel.vue'
+
 const props = defineProps({
   control: { type: Object, required: true },
-  /** `[{ accion, icono, nombre }]`; el número de cada uno es su tecla */
+  /** `[{ accion, dibujo, nombre }]`; el número de cada uno es su tecla */
   botones: { type: Array, required: true },
 })
 
@@ -32,36 +34,38 @@ function pulsar(accion) {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.5rem;
+  gap: 8px;
 }
 
 button {
   position: relative;
-  width: 4.5rem;
-  height: 4rem;
-  border: 2px solid #84cc16;
-  border-radius: 0.75rem;
-  background: rgb(0 0 0 / 0.7);
-  font-size: 1.75rem;
-  cursor: pointer;
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 72px;
+  border: 3px solid var(--color-noche0);
+  background: var(--color-noche3);
+  box-shadow:
+    inset 0 -6px var(--color-noche2),
+    inset 0 3px var(--color-lila);
   touch-action: manipulation; /* sin esperar un doble toque */
 }
 
-button:hover,
-button:focus-visible {
-  background: #365314;
+button:hover {
+  background: var(--color-lila);
 }
 
 button:active {
-  background: #84cc16;
+  background: var(--color-noche1);
+  box-shadow: inset 0 3px var(--color-noche2);
 }
 
 kbd {
   position: absolute;
-  top: 0.1rem;
-  right: 0.35rem;
-  font-size: 0.75rem;
-  color: #d1d5db;
+  top: 4px;
+  right: 5px;
+  font: 700 14px/1 var(--font-texto);
+  color: var(--color-hueso);
 }
 
 @media (hover: none) {

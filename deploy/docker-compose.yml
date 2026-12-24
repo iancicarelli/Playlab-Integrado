@@ -1,0 +1,72 @@
+# Producción, detrás de un proxy con HTTPS. Pasos en DESPLIEGUE.md.
+# No publica puertos: el proxy llega a `playlab-web` por la red `proxy-playlab`.
+name: playlab
+
+x-comun: &comun
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "5m", max-file: "3" }
+
+services:
+  web:
+    <<: *comun
+    build: ../Playlab
+    mem_limit: 64m
+    depends_on: [api]
+    networks:
+      interna:
+      proxy-playlab:
+        aliases: ["playlab-web"]
+
+  api:
+    <<: *comun
+    build: ../backend-playlab
+    mem_limit: 512m
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      MYSQL_HOST: db
+      MYSQL_DATABASE: playlab
+      MYSQL_USER: playlab
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Falta MYSQL_PASSWORD en deploy/.env}
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?Falta JWT_PRIVATE_KEY en deploy/.env}
+      CORS_ALLOWED_ORIGINS: ${SITIO:?Falta SITIO en deploy/.env}
+    healthcheck:
+      # El ranking es público y consulta la base
+      test: ["CMD-SHELL", "curl -fsS 'http://127.0.0.1:8080/api/scores/leaderboard?gameId=1&limit=1' >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+    networks: [interna]
+
+  db:
+    <<: *comun
+    image: mysql:8.4
+    mem_limit: 512m
+    command: ["--performance-schema=OFF", "--innodb-buffer-pool-size=64M", "--max-connections=40"]
+    environment:
+      MYSQL_DATABASE: playlab
+      MYSQL_USER: playlab
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - datos:/var/lib/mysql
+    healthcheck:
+      # Por TCP: mientras se inicializa, MySQL solo responde por socket
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysqladmin ping -h 127.0.0.1 -u playlab"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 40s
+    networks: [interna]
+
+volumes:
+  datos:
+
+networks:
+  interna:
+    internal: true # sin salida a Internet
+  proxy-playlab:
+    external: true

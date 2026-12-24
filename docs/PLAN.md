@@ -18,7 +18,7 @@ terminar, marcar con ✅ y la fecha, y quitar de `CLAUDE.md` los problemas que h
 | Reconocimiento | MediaPipe Tasks Vision, un solo módulo para todos | Cerrada |
 | Jugar sin cuenta | Se puede; la cuenta sirve para guardar puntajes y aparecer en el ranking | Cerrada |
 | Estilo visual | Arcade en pixel art, con un salto grande de calidad | Cerrada |
-| Detalle del estilo | Maqueta en `docs/maqueta/` y «Dirección visual» | Propuesta: falta el visto bueno del dueño |
+| Detalle del estilo | Maqueta en `docs/maqueta/` y «Dirección visual» | Cerrada |
 | Simon por posturas de cuerpo | Eliminado; Simon es solo con manos | Cerrada |
 
 **Comprobado el 2026-12-23 en una copia:** Snake compila, se juega y se reinicia en Phaser 4.3.0 sin
@@ -28,7 +28,8 @@ propio sitio. Falta probar con manos reales (2.2).
 ## Para la sesión que implementa
 
 **Avance**: fases 1 (`6cc5dc3`, `db10c4e` y `ae67342`, cuyo mensaje dice «fase 1.5»), 2 (`54a90db` y
-`0cb38fd`), 3 (`4259eb6`), 4 y 5 (`e5ce67b`) hechas. La 6.1 tiene su maqueta lista. Sigue la 6.2.
+`0cb38fd`), 3 (`4259eb6`), 4 y 5 (`e5ce67b`) hechas. 6 aprobada,
+sin commit desde la 6.2. 7.1, 7.2 y 7.3 implementadas: falta el visto bueno del dueño. Sigue la 7.4.
 
 1. Leer `CLAUDE.md` y este plan. Una subfase por vez; mostrar el resultado y esperar el visto bueno.
 2. Los commits los hace solo el dueño.
@@ -100,7 +101,32 @@ Notas de la **fase 5** (2026-12-23):
 - Los límites por IP confían en `X-Forwarded-For` solo si la conexión viene de una red privada: el
   proxy de la 7.1 debe enviarlo, y el puerto de la API no debe quedar expuesto.
 - Las contraseñas no se pueden recuperar, porque no se pide correo. El registro lo avisa.
-- Las páginas de cuenta y perfil tienen un aspecto provisorio (6.2).
+
+Notas de la **6.2** (2026-12-23):
+- El gabinete mide 768 px de pantalla y todo cabe en 1280×720. Si la ventana es más baja, el juego se
+  reduce por una fracción: es preferible a recortarlo o a mostrarlo a ×1.
+- La ventana de la partida va dentro de la pantalla de la máquina. En el teléfono, si es más alta que
+  el juego, la pantalla crece y el tablero baja; así la cámara sigue a la vista.
+- La fila propia de los récords sale de los 50 primeros que entrega la API. Más abajo, o sin cuenta,
+  aparece sin puesto y con la marca de este navegador.
+
+Notas de la **6.3** a la **6.5** (2026-12-23):
+- Tras un choque pasan 0,6 s antes del resultado, para que se vea. Las reglas no cambiaron.
+- Dino y UFO tienen efectos, pero no música: en modo voz, el micrófono la oiría.
+- La música y los efectos se eligieron por categoría y duración, sin poder oírlos: falta que el dueño
+  los escuche. Origen y licencia en `docs/CREDITOS.md`.
+- Los tamaños de la descarga de gestos van escritos en `descarga.js`; una prueba avisa si cambian al
+  actualizar MediaPipe.
+- Peso sin comprimir, hasta estar jugando con teclado (antes → después): portada 956 → 179 kB, Dino
+  1.823 → 1.827, Snake 4.514 → 2.478, UFO 1.769 → 1.830 y Simon 4.464 → 2.255. En los juegos, casi
+  1.600 kB son Phaser. Los gestos suman unos 22 MB la primera vez.
+
+Notas de la **7.1** a la **7.3** (2026-12-23):
+- El ensayo se hizo con HTTPS y un proxy Caddy temporal delante, contra la API real. Encontró que la
+  política de seguridad bloqueaba los efectos cortos, incrustados como `data:`; ahora son archivos.
+- La demo anterior, en Render, respondía 404. El README no enlaza ninguna demo hasta la 7.4.
+- Los PDF se retiraron, pero siguen en el historial de git, con los correos.
+- Comprimida, la descarga de los gestos es de unos 10 MB.
 
 ## Arquitectura objetivo
 
@@ -205,34 +231,34 @@ computador y teléfono.
 
 ## Fase 5 · Backend
 
-- **5.1 Cuentas.** Usuario único, largo y caracteres permitidos, clave mínima, 401 ante clave
+- **5.1 Cuentas.** ✅ 2026-12-23. Usuario único, largo y caracteres permitidos, clave mínima, 401 ante clave
   incorrecta. Quitar el usuario `tester` y simplificar roles y permisos.
-- **5.2 Persistencia.** Migraciones con Flyway en lugar de `create-drop`. *Listo cuando*: los datos
+- **5.2 Persistencia.** ✅ 2026-12-23. Migraciones con Flyway en lugar de `create-drop`. *Listo cuando*: los datos
   sobreviven a un reinicio.
-- **5.3 Puntajes y ranking.** Ranking público con la mejor marca de cada jugador, lista vacía en vez
+- **5.3 Puntajes y ranking.** ✅ 2026-12-23. Ranking público con la mejor marca de cada jugador, lista vacía en vez
   de 404 y tope de puntaje razonable por juego. (Un puntaje calculado en el navegador siempre se
   puede falsificar; el tope solo evita lo absurdo.)
-- **5.4 Protección.** Límite de intentos por IP, CORS cerrado y tamaño máximo de solicitud.
-- **5.5 Pruebas.** Registro, inicio de sesión, puntaje y ranking contra una base real.
-- **5.6 Conexión con el front.** URL configurable, sesión vencida bien tratada, perfil con las marcas
+- **5.4 Protección.** ✅ 2026-12-23. Límite de intentos por IP, CORS cerrado y tamaño máximo de solicitud.
+- **5.5 Pruebas.** ✅ 2026-12-23. Registro, inicio de sesión, puntaje y ranking contra una base real.
+- **5.6 Conexión con el front.** ✅ 2026-12-23. URL configurable, sesión vencida bien tratada, perfil con las marcas
   propias y puntaje que no se pierde si se inicia sesión después de jugar.
 
 ## Fase 6 · Diseño
 
-- **6.1 Identidad.** Maqueta de portada, partida, teléfono y piezas en `docs/maqueta/`. *Listo cuando*:
+- **6.1 Identidad.** ✅ 2026-12-23. Maqueta de portada, partida, teléfono y piezas en `docs/maqueta/`. *Listo cuando*:
   el dueño la aprueba.
-- **6.2 Páginas.** Pasar paleta, letras y botones a tokens de Tailwind. Repartir `arte.js` en módulos de
+- **6.2 Páginas.** ✅ 2026-12-23. Pasar paleta, letras y botones a tokens de Tailwind. Repartir `arte.js` en módulos de
   `src/arte/`: la portada carga solo guante, máquinas e íconos, nunca el arte de un juego. Rehacer
   portada, elección de control, HUD, ventanas de la partida, ranking, cuenta y perfil. *Listo cuando*:
   no queda el estilo anterior, y la portada sigue sin descargar código de los juegos.
-- **6.3 Juegos.** De a uno: Dino, Snake, UFO y Simon. Las texturas se crean desde los módulos de arte.
+- **6.3 Juegos.** ✅ 2026-12-23. De a uno: Dino, Snake, UFO y Simon. Las texturas se crean desde los módulos de arte.
   Agregar polvo, sacudida corta al chocar y efectos de sonido en Dino y UFO. Reemplazar la música y los
   sonidos cuyo origen no se conozca por otros CC0, y anotar autor, enlace y licencia en
   `docs/CREDITOS.md`. *Listo cuando*: pasan las pruebas de reglas sin cambiarlas, y no queda ninguna
   imagen ni sonido sin origen conocido.
-- **6.4 Móvil y accesibilidad.** 360 y 390 px, foco visible, contraste AA, lector de pantalla y
+- **6.4 Móvil y accesibilidad.** ✅ 2026-12-23. 360 y 390 px, foco visible, contraste AA, lector de pantalla y
   movimiento reducido. *Listo cuando*: cada pantalla se recorre solo con teclado y ninguna se desborda.
-- **6.5 Rendimiento.** Borrar las imágenes reemplazadas (`landing.png`, `vistas.jpg`), comprimir la
+- **6.5 Rendimiento.** ✅ 2026-12-23. Borrar las imágenes reemplazadas (`landing.png`, `vistas.jpg`), comprimir la
   música y mostrar el avance real de la descarga de gestos, unos 22 MB sin comprimir la primera vez.
   *Listo cuando*: se informa el peso de la portada y de cada juego, antes y después.
 

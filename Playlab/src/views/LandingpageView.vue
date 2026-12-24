@@ -1,247 +1,228 @@
 <template>
-  <div id="app">
-    <header class="header">
-      <router-link :to="{ name: sesion ? 'perfil' : 'Login' }" class="account-link">
-        {{ sesion ? `👤 ${sesion.usuario}` : 'Iniciar sesión' }}
-      </router-link>
-
-      <h1>🎮 PlayLab</h1>
-      <p>Selecciona tu juego favorito</p>
-    </header>
-
-    <main class="games-container">
-      <div v-for="game in games" :key="game.id" class="game-card">
-        <div class="game-icon">{{ game.icono }}</div>
-        <h2 class="game-title">{{ game.nombre }}</h2>
-        <p class="game-description">{{ game.descripcion }}</p>
-        <button @click="accessGame(game)" class="play-button">Jugar Ahora</button>
-        <button @click="openRanking(game)" class="ranking-button">Ver Ranking</button>
+  <main>
+    <div class="sala" :style="{ backgroundImage: fondoMuro() }">
+      <BarraSitio />
+      <div class="lema">
+        <GuanteSaludo :escala="6" class="guante" />
+        <div>
+          <h1>Levanta la mano para jugar</h1>
+          <p>
+            Cuatro juegos de arcade que controlas con gestos, con la voz o con el teclado. Juegas al
+            instante, sin crear una cuenta.
+          </p>
+        </div>
       </div>
-    </main>
+      <div class="piso" :style="{ backgroundImage: fondoAlfombra() }"></div>
+      <ul class="fila" aria-label="Juegos">
+        <li v-for="{ slug, nombre, descripcion } in JUEGOS" :key="slug">
+          <router-link :to="{ name: slug }" class="maquina">
+            <MaquinaArcade :slug="slug" />
+            <span class="sr-only">{{ nombre }}.</span>
+            <span class="descripcion">{{ descripcion }}</span>
+          </router-link>
+        </li>
+      </ul>
+    </div>
 
-    <RankingModal
-      v-if="showRanking"
-      :title="rankingTitle"
-      :entries="currentRanking"
-      :estado="rankingEstado"
-      @close="closeRanking"
-    />
+    <section class="banda bg-noche2" aria-label="Cómo funciona">
+      <ol class="pasos">
+        <li v-for="{ guante, titulo, texto } in PASOS" :key="titulo">
+          <DibujoPixel :nombre="guante" :escala="3" />
+          <p>
+            <strong>{{ titulo }}</strong
+            ><br />{{ texto }}
+          </p>
+        </li>
+      </ol>
+    </section>
 
-    <footer class="footer">
-      <p>© 2025 Playlab - Todos los derechos reservados</p>
-    </footer>
-  </div>
+    <div class="banda">
+      <SeccionRecords class="centro" />
+    </div>
+  </main>
+  <footer class="pie">© 2025 Playlab</footer>
 </template>
 
-<script>
-import RankingModal from '@/components/RankingModal.vue'
-import { api } from '@/services/api'
+<script setup>
+import { fondoAlfombra, fondoMuro } from '@/arte/sala'
+import DibujoPixel from '@/components/arte/DibujoPixel.vue'
+import GuanteSaludo from '@/components/arte/GuanteSaludo.vue'
+import MaquinaArcade from '@/components/arte/MaquinaArcade.vue'
+import BarraSitio from '@/components/BarraSitio.vue'
+import SeccionRecords from '@/components/SeccionRecords.vue'
 import { JUEGOS } from '@/games/catalogo'
-import { sesion } from '@/services/sesion'
 
-export default {
-  name: 'App',
-  components: {
-    RankingModal,
+const PASOS = [
+  {
+    guante: 'indice',
+    titulo: 'Elige una máquina',
+    texto: 'Y cómo quieres jugar: gestos, voz o teclado.',
   },
-  setup: () => ({ sesion }),
-  data() {
-    return {
-      games: JUEGOS,
-      showRanking: false,
-      rankingTitle: '',
-      currentRanking: [],
-      rankingEstado: 'cargando',
-    }
+  {
+    guante: 'palma',
+    titulo: 'Levanta la palma',
+    texto: 'La partida empieza cuando la cámara ve tu mano.',
   },
-  methods: {
-    accessGame(game) {
-      this.$router.push({ name: game.slug })
-    },
-    async openRanking(game) {
-      this.rankingTitle = `${game.nombre} — Puntajes`
-      this.currentRanking = []
-      this.rankingEstado = 'cargando'
-      this.showRanking = true
-      const titulo = this.rankingTitle
-
-      let entradas = null
-      try {
-        const { entries } = await api.ranking(game.id)
-        entradas = entries.map(({ username, score }) => ({ name: username, score }))
-      } catch (error) {
-        console.warn('No se pudo cargar el ranking:', error)
-      }
-      if (this.rankingTitle !== titulo) return // ya se cerró o se abrió otro
-      this.currentRanking = entradas ?? []
-      this.rankingEstado = entradas ? 'listo' : 'error'
-    },
-    closeRanking() {
-      this.showRanking = false
-      this.currentRanking = []
-      this.rankingTitle = ''
-    },
+  {
+    guante: 'victoria',
+    titulo: 'Bate la marca',
+    texto: 'Con una cuenta, tu mejor puntaje entra a los récords.',
   },
-}
+]
 </script>
 
 <style scoped>
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+.sala {
+  position: relative;
 }
 
-#app {
-  min-height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  font-family: 'Arial', sans-serif;
-  display: flex;
-  flex-direction: column;
-  background-image:
-    linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url('/images/landing.png');
-}
-
-.header {
-  text-align: center;
-  padding: 3rem 1rem;
-  color: white;
-}
-
-.account-link {
-  position: absolute;
-  top: 1.25rem;
-  left: 1.25rem;
-  padding: 0.5rem 1rem;
-  border-radius: 1rem;
-  background: linear-gradient(135deg, #b45309, #d97706);
-  color: white;
-  font-weight: 600;
-}
-
-.header h1 {
-  font-size: 3rem;
-  margin-bottom: 0.5rem;
-  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
-}
-
-.header p {
-  font-size: 1.2rem;
-  opacity: 0.9;
-}
-
-.games-container {
-  flex: 1;
+.lema {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 2rem;
-  padding: 2rem;
-  max-width: 1200px;
-  margin: 0 auto;
-  width: 100%;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(18px, 4vw, 52px);
+  width: min(1080px, 100%);
+  margin: auto;
+  padding: 20px max(4vw, 16px) 44px;
 }
 
-.game-card {
-  background: white;
-  border-radius: 15px;
-  padding: 2rem;
-  text-align: center;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-  transition:
-    transform 0.3s ease,
-    box-shadow 0.3s ease;
+h1 {
+  font-size: clamp(38px, 6.4vw, 76px);
+  line-height: 0.95;
+  text-shadow: 0 5px 0 var(--color-rojo1);
+}
+
+.lema p {
+  max-width: 46ch;
+  margin-top: 20px;
+  font-size: 19px;
+}
+
+.piso {
+  position: absolute;
+  inset: auto 0 0;
+  height: 210px;
+  border-top: 9px solid var(--color-noche3);
+  box-shadow: inset 0 9px var(--color-noche0);
+}
+
+.fila {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  justify-content: safe center;
+  gap: 18px;
+  overflow-x: auto;
+  padding: 6px max(4vw, 16px) 40px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
 }
 
-.game-card:hover {
-  transform: translateY(-10px);
-  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+.fila li {
+  flex: none;
+  width: 276px;
+  scroll-snap-align: center;
 }
 
-.game-icon {
-  font-size: 4rem;
-  margin-bottom: 1rem;
-}
-
-.game-title {
-  font-size: 1.5rem;
-  color: #333;
-  margin-bottom: 0.5rem;
-}
-
-.game-description {
-  color: #666;
-  margin-bottom: 1.5rem;
-  font-size: 0.9rem;
-}
-
-.play-button {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border: none;
-  padding: 0.8rem 2rem;
-  font-size: 1rem;
-  font-weight: bold;
-  border-radius: 25px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
-}
-
-.play-button:hover {
-  transform: scale(1.05);
-  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
-}
-
-.play-button:active {
-  transform: scale(0.95);
-}
-
-.ranking-button {
-  background: white;
-  color: #667eea;
-  border: 2px solid #667eea;
-  padding: 0.6rem 1.5rem;
-  font-size: 0.9rem;
-  font-weight: bold;
-  border-radius: 25px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  margin-top: 10px;
-}
-
-.ranking-button:hover {
-  background: #667eea;
-  color: white;
-  transform: scale(1.05);
-}
-
-.ranking-button:active {
-  transform: scale(0.95);
-}
-
-.footer {
-  background: rgba(0, 0, 0, 0.2);
-  color: white;
+.maquina {
+  position: relative;
+  display: block;
   text-align: center;
-  padding: 1.5rem;
-  margin-top: 2rem;
 }
 
-@media (max-width: 768px) {
-  .header {
-    padding-top: 5rem;
+/* Sombra en el piso */
+.maquina::before {
+  content: '';
+  position: absolute;
+  top: 399px;
+  right: -12px;
+  left: 12px;
+  height: 27px;
+  background: var(--color-noche0);
+}
+
+.maquina canvas {
+  position: relative;
+}
+
+.descripcion {
+  position: relative;
+  display: block;
+  margin-top: 18px;
+  padding: 12px 10px;
+  background: var(--color-noche0);
+  font-size: 16px;
+}
+
+.maquina:focus-visible {
+  outline-offset: -3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .maquina:hover canvas {
+    transform: translateY(-6px);
+  }
+}
+
+.banda {
+  padding: clamp(40px, 6vw, 76px) max(4vw, 16px);
+}
+
+.pasos,
+.centro {
+  width: min(1180px, 100%);
+  margin-inline: auto;
+}
+
+.pasos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+}
+
+.pasos li {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 16px;
+}
+
+.pie {
+  padding: 0 16px 24px;
+  color: var(--color-lavanda);
+  font-size: 15px;
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .pasos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* En el teléfono, la primera pantalla es la sala: las máquinas se deslizan de lado */
+@media (max-width: 620px) {
+  .sala {
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
   }
 
-  .header h1 {
-    font-size: 2rem;
+  .lema {
+    display: block;
+    margin: 0;
+    padding: 4px 16px 18px;
   }
 
-  .games-container {
-    grid-template-columns: 1fr;
-    padding: 1rem;
+  .guante,
+  .lema p {
+    display: none;
+  }
+
+  .fila {
+    justify-content: start;
+    gap: 14px;
+    margin-top: auto;
+    padding: 6px 54px 24px;
   }
 }
 </style>

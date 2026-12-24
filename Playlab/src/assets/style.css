@@ -1,1 +1,166 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+
+@font-face {
+  font-family: 'Pixelify Sans';
+  src: url('./fuentes/pixelify-sans-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Press Start 2P';
+  src: url('./fuentes/press-start-2p.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible';
+  src: url('./fuentes/atkinson-hyperlegible-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Atkinson Hyperlegible';
+  src: url('./fuentes/atkinson-hyperlegible-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* Los mismos 32 colores de `arte/paleta.js`. `static` los deja disponibles como var(--color-…) */
+@theme static {
+  --color-*: initial;
+  --color-noche0: #0d0b1e;
+  --color-noche1: #1a1633;
+  --color-noche2: #2b2350;
+  --color-noche3: #443872;
+  --color-lila: #6f5aa8;
+  --color-lavanda: #a796d6;
+  --color-hueso: #f6ecd8;
+  --color-arena: #d9c3a0;
+  --color-rojo0: #5c1230;
+  --color-rojo1: #a32036;
+  --color-rojo2: #e0453f;
+  --color-naranja: #f5803e;
+  --color-ambar: #ffb648;
+  --color-amarillo: #ffe27a;
+  --color-verde0: #0f3b34;
+  --color-verde1: #1c6b45;
+  --color-verde2: #3fa34d;
+  --color-verde3: #9bd45a;
+  --color-azul0: #123060;
+  --color-azul1: #1f5fae;
+  --color-azul2: #3ba7e0;
+  --color-cian: #9be8f0;
+  --color-rosa0: #7a1f5c;
+  --color-rosa1: #c93b80;
+  --color-rosa2: #ff86a8;
+  --color-cafe0: #3a1d22;
+  --color-cafe1: #6e3a2c;
+  --color-cafe2: #a9663d;
+  --color-gris0: #3a3a4c;
+  --color-gris1: #6b6c80;
+  --color-gris2: #aeb2c2;
+  --color-blanco: #ffffff;
+
+  --font-titulo: 'Pixelify Sans', 'Trebuchet MS', sans-serif; /* títulos y botones */
+  --font-marcador: 'Press Start 2P', monospace; /* solo puntajes y récords */
+  --font-texto: 'Atkinson Hyperlegible', Verdana, sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-noche0);
+  }
+  body {
+    color: var(--color-hueso);
+    font: 17px/1.55 var(--font-texto);
+    overflow-x: clip;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-titulo);
+    font-weight: 700;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+  canvas {
+    image-rendering: pixelated;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-amarillo);
+    outline-offset: 3px;
+  }
+  /* Recibe el foco al cambiar de página, no con el teclado */
+  h1:focus {
+    outline: none;
+  }
+}
+
+@layer components {
+  /* Botón de máquina: baja al presionarlo */
+  .boton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 8px 20px 10px;
+    border: 3px solid var(--color-noche0);
+    background: var(--color-ambar);
+    color: var(--color-noche0);
+    box-shadow:
+      inset 0 -6px var(--color-naranja),
+      inset 0 3px var(--color-amarillo);
+    font: 700 20px/1 var(--font-titulo);
+    text-align: center;
+  }
+  .boton:hover {
+    background: var(--color-amarillo);
+  }
+  .boton:active {
+    padding: 11px 20px 7px;
+    box-shadow: inset 0 3px var(--color-naranja);
+  }
+  .boton:disabled {
+    background: var(--color-gris2);
+    box-shadow: none;
+    cursor: wait;
+  }
+  .boton.dos {
+    background: var(--color-noche3);
+    color: var(--color-hueso);
+    box-shadow:
+      inset 0 -6px var(--color-noche2),
+      inset 0 3px var(--color-lila);
+  }
+  .boton.dos:hover {
+    background: var(--color-lila);
+  }
+  .boton.dos[aria-pressed='true'] {
+    background: var(--color-hueso);
+    color: var(--color-noche0);
+    box-shadow: none;
+  }
+
+  .campo {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 14px;
+    border: 3px solid var(--color-lavanda);
+    background: var(--color-noche0);
+    color: var(--color-hueso);
+  }
+
+  .enlace {
+    text-decoration: underline;
+  }
+
+  /* Ventana sobre la sala o el juego */
+  .panel {
+    border: 3px solid var(--color-hueso);
+    background: var(--color-noche0);
+  }
+}

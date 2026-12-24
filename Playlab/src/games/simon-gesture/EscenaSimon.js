@@ -1,22 +1,22 @@
+import { dibujo } from '@/arte/dibujos'
+import { ARTE_SIMON as ARTE } from '@/arte/simon'
 import { GESTOS } from '@/controles/gestos/gestos'
 import EscenaJuego from '@/juego/EscenaJuego'
-import fondo from './assets/fondo.webp'
-import { ALTO, ANCHO } from './medidas'
+import { ANCHO } from './medidas'
 import Memoria, { VIDAS } from './Memoria'
 
-// Cada gesto tiene su color y su nota: ayudan a recordar la secuencia
+// Cada gesto enciende sus paneles y tiene su nota: ayudan a recordar la secuencia.
+// Paneles: 0 rojo, 1 verde, 2 azul y 3 amarillo
 const ASPECTO = {
-  puno: { color: 0xef4444, nota: 262 },
-  palma: { color: 0x3b82f6, nota: 294 },
-  indice: { color: 0xeab308, nota: 330 },
-  victoria: { color: 0x22c55e, nota: 392 },
-  'pulgar-arriba': { color: 0xa855f7, nota: 440 },
-  'pulgar-abajo': { color: 0xf97316, nota: 523 },
-  'te-quiero': { color: 0xec4899, nota: 587 },
+  puno: { paneles: [0], nota: 262 },
+  palma: { paneles: [2], nota: 294 },
+  indice: { paneles: [3], nota: 330 },
+  victoria: { paneles: [1], nota: 392 },
+  'pulgar-arriba': { paneles: [0, 1], nota: 440 },
+  'pulgar-abajo': { paneles: [2, 3], nota: 523 },
+  'te-quiero': { paneles: [0, 1, 2, 3], nota: 587 },
 }
 const NOTA_ERROR = 130
-const CENTRO = { x: ANCHO / 2, y: 235, radio: 105 }
-const NEUTRO = 0x1f2937
 const TITULOS = {
   mostrar: 'Memoriza',
   repetir: 'Tu turno',
@@ -24,12 +24,10 @@ const TITULOS = {
   mal: 'Inténtalo de nuevo',
   fin: 'Sin vidas',
 }
+const LUCES_DE_TIEMPO = 24
+const MEDIO = ANCHO / 4 // centro del dibujo, que mide la mitad que las reglas
 
 export default class EscenaSimon extends EscenaJuego {
-  preload() {
-    this.load.image('fondo', fondo)
-  }
-
   create() {
     this.memoria = new Memoria(Object.keys(ASPECTO), {
       alMostrar: (gesto) => this.tono(ASPECTO[gesto].nota, 420),
@@ -43,15 +41,31 @@ export default class EscenaSimon extends EscenaJuego {
     this.tiempo = 0
     this.acertado = null // último acierto, visible un momento
 
-    this.add.image(0, 0, 'fondo').setOrigin(0).setDisplaySize(ANCHO, ALTO)
-    this.titulo = this.texto(ANCHO / 2, 70, '', 36).setOrigin(0.5)
-    this.vidas = this.texto(ANCHO - 60, 60, '', 24).setOrigin(1, 0)
-    this.ronda = this.texto(60, 60, '', 24)
-    this.circulo = this.add.circle(CENTRO.x, CENTRO.y, CENTRO.radio, NEUTRO)
-    this.plazo = this.add.graphics()
-    this.icono = this.texto(CENTRO.x, CENTRO.y, '', 110).setOrigin(0.5).setPadding(12)
-    this.nombre = this.texto(CENTRO.x, CENTRO.y + CENTRO.radio + 34, '', 26).setOrigin(0.5)
-    this.puntos = this.add.graphics()
+    const { CENTRO, PANELES } = ARTE
+    this.dibujo(0, 0, 'consola', ARTE.consola)
+    this.paneles = PANELES.map(({ x, y }, i) => {
+      this.textura(`panel-${i}-true`, () => ARTE.panel(i, true))
+      return this.dibujo(x, y, `panel-${i}-false`, () => ARTE.panel(i, false))
+    })
+    this.textura('disco-true', () => ARTE.disco(true))
+    const esquina = CENTRO.radio + 1
+    this.disco = this.dibujo(CENTRO.x - esquina, CENTRO.y - esquina, 'disco-false', () =>
+      ARTE.disco(false),
+    )
+    for (const gesto of Object.keys(ASPECTO)) {
+      this.textura(`guante-${gesto}`, () => ARTE.guante(gesto))
+    }
+    this.guante = this.add.image(CENTRO.x - 32, CENTRO.y - 36, 'guante-palma').setOrigin(0)
+    this.luces = this.pincel()
+
+    this.textura('vida-false', () => dibujo('corazon-vacio'))
+    this.vidas = Array.from({ length: VIDAS }, (_, i) =>
+      this.dibujo(ANCHO / 2 - 50 + i * 14, 7, 'vida-true', () => dibujo('corazon')),
+    )
+    this.titulo = this.cartel(MEDIO, 0, 17, 'amarillo')
+    this.ronda = this.cartel(6, 0, 17, 'hueso')
+    this.pregunta = this.cartel(CENTRO.x, CENTRO.y - 38, 56, 'lavanda')
+    this.nombre = this.cartel(MEDIO, 221, 17, 'hueso')
     this.dibujar()
   }
 
@@ -68,38 +82,50 @@ export default class EscenaSimon extends EscenaJuego {
   }
 
   dibujar() {
-    const { fase, visible, vidas, secuencia, paso, restante } = this.memoria
-    this.titulo.setText(TITULOS[fase])
-    this.ronda.setText(`Ronda ${secuencia.length}`)
-    this.vidas.setText('❤️'.repeat(vidas) + '🖤'.repeat(VIDAS - vidas))
+    const { fase, visible, vidas, secuencia } = this.memoria
+    this.escribir(this.titulo, TITULOS[fase])
+    this.escribir(this.ronda, `Ronda ${secuencia.length}`, 0)
+    this.vidas.forEach((vida, i) => vida.setTexture(`vida-${i < vidas}`))
 
     const reciente = this.acertado?.hasta > this.tiempo ? this.acertado.gesto : null
     const gesto = visible ?? (fase === 'mostrar' ? null : reciente)
-    this.circulo.setFillStyle(gesto ? ASPECTO[gesto].color : fase === 'mal' ? 0x7f1d1d : NEUTRO)
-    this.icono.setText(gesto ? GESTOS[gesto].icono : fase === 'repetir' ? '?' : '')
-    this.nombre.setText(gesto ? GESTOS[gesto].etiqueta : '')
+    this.paneles.forEach((panel, i) => {
+      panel.setTexture(`panel-${i}-${Boolean(gesto && ASPECTO[gesto].paneles.includes(i))}`)
+    })
+    this.disco.setTexture(`disco-${fase === 'mal' && !gesto}`)
+    this.guante.setVisible(Boolean(gesto))
+    if (gesto) this.guante.setTexture(`guante-${gesto}`)
+    this.escribir(this.pregunta, !gesto && fase === 'repetir' ? '?' : '')
+    this.escribir(this.nombre, gesto ? GESTOS[gesto].etiqueta : '')
 
-    this.plazo.clear()
-    if (fase === 'repetir') {
-      this.plazo.lineStyle(8, restante > 0.3 ? 0xffffff : 0xef4444)
-      this.plazo.beginPath()
-      this.plazo.arc(
-        CENTRO.x,
-        CENTRO.y,
-        CENTRO.radio + 8,
-        -Math.PI / 2,
-        -Math.PI / 2 + restante * Math.PI * 2,
-      )
-      this.plazo.strokePath()
+    this.luces.limpiar()
+    this.dibujarTiempo()
+    this.dibujarSecuencia()
+  }
+
+  /** Anillo de luces que se apagan mientras corre el plazo. */
+  dibujarTiempo() {
+    const { fase, restante } = this.memoria
+    const { x, y, radio } = ARTE.CENTRO
+    const encendidas = fase === 'repetir' ? Math.ceil(restante * LUCES_DE_TIEMPO) : 0
+    for (let i = 0; i < LUCES_DE_TIEMPO; i++) {
+      const angulo = -Math.PI / 2 - ((i + 0.5) / LUCES_DE_TIEMPO) * Math.PI * 2
+      const [lx, ly] = [x + Math.cos(angulo) * (radio - 10), y + Math.sin(angulo) * (radio - 10)]
+      const color = i >= encendidas ? 'noche3' : restante > 0.3 ? 'amarillo' : 'rojo2'
+      this.luces.c(lx, ly, 3, 'noche0')
+      this.luces.c(lx, ly, 2, color)
     }
+  }
 
-    // Un punto por gesto: cuántos hay y cuántos faltan, sin decir cuáles son
-    this.puntos.clear()
-    const separacion = Math.min(26, 640 / secuencia.length)
+  /** Una luz por gesto: cuántos hay y cuántos faltan, sin decir cuáles son. */
+  dibujarSecuencia() {
+    const { fase, secuencia, paso } = this.memoria
+    const separacion = Math.min(13, 320 / secuencia.length)
+    const lado = Math.max(2, Math.round(separacion * 0.5))
     secuencia.forEach((_, i) => {
-      const x = ANCHO / 2 + (i - (secuencia.length - 1) / 2) * separacion
       const hecho = fase === 'bien' || (fase === 'repetir' && i < paso)
-      this.puntos.fillStyle(hecho ? 0x84cc16 : 0x9ca3af).fillCircle(x, 415, separacion * 0.3)
+      const x = MEDIO + (i - (secuencia.length - 1) / 2) * separacion - lado / 2
+      this.luces.r(x, 246, lado, lado, hecho ? 'verde3' : 'lila')
     })
   }
 }

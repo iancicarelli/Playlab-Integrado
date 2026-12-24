@@ -1,46 +1,48 @@
-import EscenaJuego from '@/juego/EscenaJuego'
+import { ARTE_SNAKE as ARTE } from '@/arte/snake'
+import EscenaJuego, { FINAL } from '@/juego/EscenaJuego'
+import Particulas from '@/juego/Particulas'
 import Apple from './entities/Apple'
 import Snake from './entities/Snake'
 import SnakeRenderer from './entities/SnakeRenderer'
 import celdaLibre from './utils/celdaLibre'
-import { GAME_HEIGHT, GAME_WIDTH, GRID_COLS, GRID_ROWS, GRID_SIZE } from './utils/constants'
+import { GRID_COLS, GRID_ROWS, GRID_SIZE } from './utils/constants'
 
-import appleNormalSprite from './assets/apples/apple_regular.png'
-import appleGoldSprite from './assets/apples/apple_golden.png'
-import appleRottenSprite from './assets/apples/apple_rotten.png'
-import snakeSpriteSheet from './assets/snake/Snake.png'
-import backgroundImage from './assets/background/background.jpg'
-import eatSound from './assets/sounds/bite.wav'
-import yuckSound from './assets/sounds/yuck.wav'
-import punchesSound from './assets/sounds/punches.wav'
+import asco from './assets/asco.mp3'
+import comer from './assets/comer.mp3'
+import dorada from './assets/dorada.mp3'
+import golpe from './assets/golpe.mp3'
 
 const DIRECCIONES = { arriba: 'up', abajo: 'down', izquierda: 'left', derecha: 'right' }
 const PASO = 150 // ms entre avances
+const CELDA = GRID_SIZE / 2 // el dibujo mide la mitad
+const JUGO = {
+  normal: ['rojo2', 'rojo1'],
+  gold: ['amarillo', 'ambar'],
+  rotten: ['rosa1', 'rosa0'],
+}
 const DURACION = { normal: null, gold: 3000, rotten: 5000 } // ms
 
 export default class EscenaSnake extends EscenaJuego {
   preload() {
-    this.load.spritesheet('snake', snakeSpriteSheet, { frameWidth: 16, frameHeight: 16 })
-    this.load.image('apple_normal', appleNormalSprite)
-    this.load.image('apple_gold', appleGoldSprite)
-    this.load.image('apple_rotten', appleRottenSprite)
-    this.load.image('background', backgroundImage)
     this.cargarEfectos({
-      comer: { url: eatSound, volumen: 0.5 },
-      asco: { url: yuckSound },
-      golpe: { url: punchesSound, volumen: 0.5 },
+      comer: { url: comer, volumen: 0.5 },
+      dorada: { url: dorada, volumen: 0.5 },
+      asco: { url: asco, volumen: 0.5 },
+      golpe: { url: golpe, volumen: 0.6 },
     })
   }
 
   create() {
-    this.add.image(0, 0, 'background').setOrigin(0).setDisplaySize(GAME_WIDTH, GAME_HEIGHT)
+    this.dibujo(0, 0, 'tablero', ARTE.tablero)
+    this.desdeChoque = null // s
 
     this.tiempo = 0 // ms de juego: no avanza en la pausa
     this.ultimoPaso = 0
     this.snake = new Snake(5, 5)
-    this.snakeRenderer = new SnakeRenderer(this, this.snake, GRID_SIZE)
+    this.snakeRenderer = new SnakeRenderer(this, this.snake, CELDA)
     this.snakeRenderer.update()
-    this.appleSprite = this.add.image(0, 0, 'apple_normal')
+    this.imagenManzana = this.dibujo(0, 0, 'manzana-normal', () => ARTE.manzana('normal'))
+    this.jugo = new Particulas(this.pincel())
     this.ponerManzana('normal')
   }
 
@@ -49,6 +51,14 @@ export default class EscenaSnake extends EscenaJuego {
   }
 
   update(_, delta) {
+    this.jugo.avanzar(delta / 1000)
+    if (this.desdeChoque !== null) {
+      this.desdeChoque += delta / 1000
+      this.sacudir(this.desdeChoque)
+      if (this.desdeChoque > FINAL) this.terminar()
+      return
+    }
+
     this.tiempo += delta
     if (this.tiempo - this.ultimoPaso < PASO) return
     this.ultimoPaso = this.tiempo
@@ -62,8 +72,8 @@ export default class EscenaSnake extends EscenaJuego {
     const { x, y } = this.snake.headPosition()
     const fuera = x < 0 || x >= GRID_COLS || y < 0 || y >= GRID_ROWS
     if (fuera || this.snake.checkSelfCollision()) {
-      this.sonar('golpe')
-      this.terminar()
+      // Contra el borde, la cabeza quedaría fuera de la pantalla: se ve la posición anterior
+      this.chocar('golpe', this.snake.segments.slice(fuera ? 1 : 0))
     } else if (x === this.apple.x && y === this.apple.y) {
       this.comer()
     } else if (this.apple.isExpired(this.tiempo)) {
@@ -71,17 +81,32 @@ export default class EscenaSnake extends EscenaJuego {
     }
   }
 
+  chocar(efecto, segmentos) {
+    this.sonar(efecto)
+    this.snakeRenderer.update(true, segmentos)
+    this.desdeChoque = 0
+  }
+
   comer() {
+    const [x, y] = [(this.apple.x + 0.5) * CELDA, (this.apple.y + 0.5) * CELDA]
+    this.jugo.lanzar(8, {
+      x: [x - 3, x + 3],
+      y: [y - 3, y + 3],
+      vx: [-60, 60],
+      vy: [-60, 60],
+      dura: 0.35,
+      colores: JUGO[this.apple.type],
+    })
     if (this.apple.type === 'rotten') {
-      this.sonar('asco')
-      this.terminar()
+      this.chocar('asco')
       return
     }
 
-    this.sonar('comer')
     if (this.apple.type === 'gold') {
+      this.sonar('dorada')
       this.sumar(500)
     } else {
+      this.sonar('comer')
       this.sumar(100)
       this.snake.grow(1)
     }
@@ -95,10 +120,9 @@ export default class EscenaSnake extends EscenaJuego {
       return
     }
     this.apple = new Apple(celda.x, celda.y, tipo, this.tiempo, DURACION[tipo])
-    this.appleSprite
-      .setTexture(`apple_${tipo}`)
-      .setPosition((celda.x + 0.5) * GRID_SIZE, (celda.y + 0.5) * GRID_SIZE)
-      .setDisplaySize(GRID_SIZE, GRID_SIZE)
+    this.imagenManzana
+      .setTexture(this.textura(`manzana-${tipo}`, () => ARTE.manzana(tipo)))
+      .setPosition(celda.x * CELDA, celda.y * CELDA)
   }
 }
 

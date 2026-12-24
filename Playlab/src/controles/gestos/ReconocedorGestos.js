@@ -12,9 +12,14 @@ export default class ReconocedorGestos {
   #esperas = {}
   #alResultado = null
   #alFallar = null
+  #alAvanzar = null
 
-  /** Descarga y prepara el modelo. */
-  cargar() {
+  /**
+   * Descarga y prepara el modelo.
+   * @param {(fraccion: number) => void} [alAvanzar] - de 0 a 1
+   */
+  cargar(alAvanzar) {
+    this.#alAvanzar = alAvanzar
     this.#worker = new Worker(new URL('./trabajadorGestos.js', import.meta.url), { type: 'module' })
     this.#worker.onmessage = ({ data }) => this.#alRecibir(data)
     this.#worker.onerror = (evento) => this.#fallar(evento.message)
@@ -58,6 +63,7 @@ export default class ReconocedorGestos {
     }
     this.#alResultado = null
     this.#alFallar = null
+    this.#alAvanzar = null
     this.#esperas.resolver?.()
     this.#esperas = {}
   }
@@ -77,6 +83,8 @@ export default class ReconocedorGestos {
 
   #alRecibir(datos) {
     if (datos.tipo === 'error') return this.#fallar(datos.mensaje)
+
+    if (datos.tipo === 'progreso') return this.#alAvanzar?.(datos.fraccion)
 
     this.#esperas.resolver?.()
     this.#esperas = {}

@@ -1,26 +1,24 @@
 <template>
-  <!-- Tocar en cualquier parte equivale al botón principal -->
-  <div class="fondo" @click="alTocar">
-    <section class="ventana" role="dialog" aria-modal="true" :aria-label="titulo">
-      <h2>{{ titulo }}</h2>
-      <slot></slot>
-      <button
-        v-if="accion"
-        ref="principal"
-        type="button"
-        class="principal"
-        :disabled="!lista"
-        @click="$emit('avanzar')"
-      >
-        {{ lista ? accion : 'Cargando…' }}
-      </button>
-      <p v-if="accion && lista && ayuda" class="ayuda">{{ ayuda }}</p>
-      <nav>
-        <router-link :to="{ name: slug }">Cambiar control</router-link>
-        <router-link to="/">Salir</router-link>
-      </nav>
-    </section>
-  </div>
+  <section class="ventana panel" role="dialog" :aria-label="titulo">
+    <slot name="antes"></slot>
+    <h2>{{ titulo }}</h2>
+    <slot></slot>
+    <button
+      v-if="accion"
+      ref="principal"
+      type="button"
+      class="boton"
+      :disabled="!lista"
+      @click="$emit('avanzar')"
+    >
+      {{ lista ? accion : 'Cargando…' }}
+    </button>
+    <p v-if="accion && lista && ayuda" class="ayuda">{{ ayuda }}</p>
+    <nav>
+      <router-link :to="{ name: slug }" class="enlace">Cambiar control</router-link>
+      <router-link to="/" class="enlace">Salir</router-link>
+    </nav>
+  </section>
 </template>
 
 <script setup>
@@ -35,13 +33,9 @@ const props = defineProps({
   lista: { type: Boolean, default: true },
   ayuda: { type: String, default: null },
 })
-const emit = defineEmits(['avanzar'])
+defineEmits(['avanzar'])
 
 const principal = ref(null)
-
-function alTocar(evento) {
-  if (props.accion && props.lista && !evento.target.closest('button, a')) emit('avanzar')
-}
 
 // Con el foco en el botón, ENTER y espacio funcionan sin código propio
 async function enfocar() {
@@ -53,61 +47,34 @@ watch(() => [props.titulo, props.lista, props.accion], enfocar)
 </script>
 
 <style scoped>
-.fondo {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  display: grid;
-  padding: 1rem;
-  overflow-y: auto;
-  background: rgb(0 0 0 / 0.6);
-  touch-action: auto;
-}
-
 .ventana {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-  width: min(100%, 28rem);
-  margin: auto;
-  padding: 1.5rem;
-  border: 2px solid #84cc16;
-  border-radius: 0.75rem;
-  background: #11170d;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: min(430px, 100% - 20px);
+  margin-block: 10px;
+  padding: 18px 24px;
   text-align: center;
 }
 
 h2 {
-  font-size: 1.75rem;
-  font-weight: 800;
-}
-
-.principal {
-  min-width: 12rem;
-  padding: 0.75rem 1.5rem;
-  border-radius: 0.5rem;
-  background: #84cc16;
-  color: #11170d;
-  font-size: 1.125rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.principal:disabled {
-  background: #6b7280;
-  color: #fff;
-  cursor: wait;
+  font-size: clamp(26px, 4vw, 36px);
 }
 
 .ayuda {
-  font-size: 0.875rem;
-  color: #d1d5db;
+  font-size: 15px;
+  color: var(--color-lavanda);
 }
 
 nav {
   display: flex;
-  gap: 1.5rem;
-  text-decoration: underline;
+  gap: 24px;
+}
+
+@media (max-width: 620px), (max-height: 500px) {
+  .ventana {
+    gap: 10px;
+    padding: 14px 12px;
+  }
 }
 </style>

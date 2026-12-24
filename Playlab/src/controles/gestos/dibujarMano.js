@@ -1,3 +1,5 @@
+import { P } from '@/arte/paleta'
+
 // Pares de puntos que unen la palma y cada dedo, según la numeración de MediaPipe
 const UNIONES = [
   [0, 1, 2, 3, 4],
@@ -9,7 +11,7 @@ const UNIONES = [
 ]
 
 /** Dibuja la mano detectada. `puntos` viene en proporción (0 a 1); con `null` limpia el lienzo. */
-export default function dibujarMano(lienzo, puntos, color = '#84cc16') {
+export default function dibujarMano(lienzo, puntos, color = P.verde3) {
   const contexto = lienzo.getContext('2d')
   const { width, height } = lienzo
   contexto.clearRect(0, 0, width, height)
@@ -28,7 +30,7 @@ export default function dibujarMano(lienzo, puntos, color = '#84cc16') {
   }
   contexto.stroke()
 
-  contexto.fillStyle = '#fff'
+  contexto.fillStyle = P.blanco
   const lado = contexto.lineWidth * 1.8
   for (const { x, y } of puntos) {
     contexto.fillRect(x * width - lado / 2, y * height - lado / 2, lado, lado)

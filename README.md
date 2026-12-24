@@ -1,160 +1,70 @@
-# 🎮 Playlab-Integrado
+# Playlab
 
-Guía de inicio rápido para levantar el proyecto completo (Backend + Frontend) en tu entorno local.
+**Cuatro juegos de arcade que se controlan con la mano, con la voz o con el teclado.** Se abren en el
+navegador y se juegan al instante, sin instalar nada ni crear una cuenta.
 
----
-## 🚀 Demo en Vivo
+![Portada de Playlab: una sala con cuatro máquinas de arcade](Capturas/portada.png)
 
-¡El frontend de Playlab está desplegado y listo para usarse! Puedes probar los minijuegos (que utilizan tu cámara web con MediaPipe) directamente desde tu navegador sin instalar nada:
+## Los juegos
 
-🎮 **¡Juega ahora!** 👉 **[https://playlab-integrado.onrender.com](https://playlab-integrado.onrender.com)**
+| | |
+| :---: | :---: |
+| ![El dinosaurio salta un cactus frente a un volcán](Capturas/dino-rush.png) | ![La serpiente avanza hacia una manzana en un huerto de noche](Capturas/snake-eater.png) |
+| **Dino Rush.** Abre la mano o haz un sonido para saltar los cactus. | **Snake Eater.** Gira con cuatro gestos o diciendo «arriba», «abajo», «izquierda» y «derecha». |
+| ![Una nave esquiva asteroides cerca de un planeta](Capturas/ufo-evader.png) | ![Una consola de cuatro colores muestra el gesto que hay que recordar](Capturas/simon-gesture.png) |
+| **UFO Evader.** Mantén la mano abierta o la voz para subir y esquivar asteroides. | **Simon Gesture.** Memoriza una secuencia de siete gestos y repítela frente a la cámara. |
 
-> **Nota sobre esta versión web:** Actualmente está desplegada la interfaz gráfica (Frontend) para demostración de los juegos con visión artificial. Las funciones que dependen del backend (como registro en base de datos o ranking global) operan de forma local o simulada en esta demo.
+### Cada quien juega como quiere
 
----
+Antes de empezar se elige el control. Si la cámara o el micrófono fallan a media partida, el juego
+queda en pausa y se puede seguir con el teclado.
 
-## 📋 Requisitos Previos
+![Pantalla para elegir entre teclado, voz y gestos](Capturas/controles.png)
 
-Antes de comenzar, asegúrate de tener instaladas las siguientes herramientas en tu sistema. Puedes verificar tus versiones ejecutando los comandos de la derecha:
+### También en el teléfono
 
-| Herramienta | Versión Requerida | Comando de Verificación |
-| :--- | :--- | :--- |
-| **Node.js** | 20.19+ o 22.12+ | `node -v` y `npm -v` |
-| **Java** | 17 | `java -version` |
-| **Docker** | Reciente | `docker -v` |
-| **Maven** | Opcional* | `mvn -v` |
+<p>
+  <img src="Capturas/movil-portada.png" width="30%" alt="Portada en el teléfono" />
+  <img src="Capturas/movil-dino-rush.png" width="30%" alt="Dino Rush en el teléfono, con el botón para saltar" />
+  <img src="Capturas/movil-simon-gesture.png" width="30%" alt="Simon Gesture en el teléfono, con un botón por gesto" />
+</p>
 
-> *Nota: Utilizamos `mvnw` (Maven Wrapper) incluido en el proyecto, por lo que tener Maven instalado globalmente es opcional.*
+## Qué demuestra este proyecto
 
----
+- **Visión por computador en el navegador.** Los gestos se reconocen en el propio dispositivo, en un
+  hilo aparte para no frenar el juego. Las imágenes no se envían ni se guardan.
+- **De cuatro proyectos sueltos a un producto.** Cada juego tenía su propia tecnología, pantallas y
+  forma de leer la cámara. Hoy comparten motor, controles, pausa, sonido y récords.
+- **Identidad propia.** Todo el arte es pixel art dibujado por código, con una paleta de 32 colores.
+- **Accesibilidad.** Tres formas de jugar, navegación completa con teclado y respeto por la
+  preferencia de movimiento reducido.
+- **Cuentas y récords** con una API propia: contraseñas protegidas con bcrypt, límite de intentos y un puntaje que no se
+  pierde si se crea la cuenta después de jugar.
+- **Pruebas automáticas** de las reglas, los controles y la API. En Dino Rush y UFO Evader, un jugador
+  automático comprueba que la dificultad siempre se pueda superar.
 
-## ⚙️ 1. Backend (Spring Boot + MySQL)
+## Con qué está hecho
 
-```bash
-cd backend-playlab
-cp .env.example .env
-openssl rand -base64 32      # pega el resultado en JWT_PRIVATE_KEY, dentro de .env
-docker compose up --build
+**Vue 3**, **Phaser 4** y **Tailwind CSS** en el sitio; **MediaPipe** para los gestos; **Spring Boot 4**
+(Java 17) y **MySQL** en la API; **Docker** y **GitHub Actions** para publicarlo y probarlo.
+
+```mermaid
+flowchart LR
+  subgraph Navegador
+    C["Controles<br/>teclado · voz · gestos"] --> J["Juegos en Phaser"]
+    J --> V["Sitio en Vue<br/>marcador, cuenta y récords"]
+  end
+  V -- "HTTPS" --> N["nginx"]
+  N --> A["API<br/>Spring Boot"] --> D[("MySQL")]
 ```
 
-La API queda en http://localhost:8080. Para detenerla, `docker compose down`: las cuentas y los puntajes
-se conservan. Más opciones en [`backend-playlab/README.md`](backend-playlab/README.md).
+## Probarlo en tu computador
 
-## 💻 2. Frontend (Vue + Vite)
+Los pasos están en **[INSTRUCCIONES.md](INSTRUCCIONES.md)**.
 
-En otra terminal:
+## Créditos
 
-```bash
-cd Playlab
-npm ci
-npm run dev
-```
-
-El sitio queda en http://localhost:5173. Se puede jugar sin cuenta; para aparecer en el ranking, crea una
-desde «Iniciar sesión».
-
-🔄 Flujo de Trabajo (Orden Correcto)
-
-SIEMPRE que vayas a retomar el trabajo en el proyecto, este es el orden que debes seguir:
-
-Terminal 1 (Backend):
-Bash
-
-cd backend-playlab
-docker compose up
-
-Terminal 2 (Frontend):
-Bash
-
-cd Playlab
-npm run dev
-
-## 📸 Capturas de Pantalla
-
-A continuación, algunas vistas de la interfaz y los minijuegos de Playlab:
-
-### Autenticación y Menú
-| Login | Registro |
-| :---: | :---: |
-| ![Login](Capturas/Login.png) | ![Register](Capturas/Register.png) |
-
-| Menú Principal | Puntuaciones (Score) |
-| :---: | :---: |
-| ![Menú](Capturas/MenuPlaylab.png) | ![Score](Capturas/Score.png) |
-
----
-
-### 🦖 Juego: Dino
-| Inicio / Gameplay | Gameplay Avanzado |
-| :---: | :---: |
-| ![Dino](Capturas/Dino.png) | ![Dino 2](Capturas/DIno2.png) |
-
-| Game Over |
-| :---: |
-| ![Dino 3](Capturas/DIno3.png) |
-
----
-
-### 🧠 Juego: Simon Gesture
-| Menú del Juego | Gameplay (Gestos) | Game Over |
-| :---: | :---: | :---: |
-| ![Simon Menu](Capturas/SimonMenu.png) | ![Simon Gesture](Capturas/SimonGesture.png) | ![Simon Lost](Capturas/SimoneGestureLost.png) |
-
----
-
-### 🐍 Juego: Snake
-| Inicio | Gameplay | Gameplay Avanzado | Game Over |
-| :---: | :---: | :---: | :---: |
-| ![Snake 1](Capturas/Snake1.png) | ![Snake 2](Capturas/Snake2.png) | ![Snake 3](Capturas/Snak3.png) | ![Snake 4](Capturas/snake4.png) |
-
----
-
-### 🛸 Juego: UFO Evader
-| Menú Principal | Controles |
-| :---: | :---: |
-| ![UFO](Capturas/Ufo.png) | ![UFO Controls](Capturas/UfoControls.png) |
-
-| Gameplay | Game Over |
-| :---: | :---: |
-| ![UFO Evader](Capturas/UFOevader.png) | ![UFO Lost](Capturas/UfoLost.png) |
-
----
-
-## 🏗️ Arquitectura y Documentación Técnica
-
-En esta sección se detalla la estructura lógica, el modelo de datos y los procesos que componen Playlab.
-
-### Modelo C4
-Utilizamos el modelo C4 para describir la arquitectura del software en diferentes niveles de abstracción.
-
-| Nivel 1: Contexto | Nivel 2: Contenedores |
-| :---: | :---: |
-| ![C4 Nivel 1](Documentation/playlab-c4-nivel1.png) | ![C4 Nivel 2](Documentation/playlab-c4-nivel2.png) |
-
-| Nivel 3: Componentes (Frontend) | Nivel 3: Componentes (Backend) |
-| :---: | :---: |
-| ![C4 Nivel 3A](Documentation/playlab-c4-nivel3a.png) | ![C4 Nivel 3B](Documentation/playlab-c4-nivel3b.png) |
-
----
-
-### Modelos de Datos y Dominio
-
-| Modelo de Dominio | Modelo Relacional (MR) |
-| :---: | :---: |
-| ![Modelo Dominio](Documentation/Dominio_Play_Lab.png) | ![Modelo Relacional](Documentation/MR_Play_Lab.png) |
-
----
-
-### Procesos (BPMN)
-Diagrama de notación de procesos de negocio para la lógica del sistema.
-
-![BPMN](Documentation/bpmn.png)
-
----
-
-### 📄 Documentación Detallada (PDFs)
-
-Para una comprensión profunda del proyecto, puedes consultar los siguientes documentos adjuntos en el repositorio:
-
-* 📘 **[Descripción de la Arquitectura de Playlab](Documentation/arquitectura%20Playlab.pdf)**: Detalle técnico sobre las decisiones de diseño y tecnologías.
-* 📕 **[IEEE 830 SRS - Play Lab](Documentation/ieee830%20SRS%20Play%20Lab.pdf)**: Especificación de Requisitos de Software basada en el estándar IEEE 830.
+Playlab nació en 2025 como trabajo universitario de **Armin Hucke**, **David Ibáñez**,
+**Ian Cicarelli** e **Ignacio Uribe**, cada uno a cargo de un juego. Ian Cicarelli hizo después esta
+versión unificada. La música, los efectos, las letras y sus licencias están en
+[docs/CREDITOS.md](docs/CREDITOS.md).

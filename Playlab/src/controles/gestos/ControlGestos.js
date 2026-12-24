@@ -14,6 +14,7 @@ export default class ControlGestos extends ControlConDispositivo {
   #confirmar
   #crearReconocedor
   #callbacksDeteccion = new Set()
+  #callbacksDescarga = new Set()
   #actual = null
 
   /** Cámara en uso, para la vista previa. */
@@ -41,8 +42,18 @@ export default class ControlGestos extends ControlConDispositivo {
     return () => this.#callbacksDeteccion.delete(callback)
   }
 
+  /**
+   * Avisa cuánto se ha descargado del reconocimiento de gestos, de 0 a 1.
+   * @param {(fraccion: number) => void} callback
+   */
+  alDescargar(callback) {
+    this.#callbacksDescarga.add(callback)
+    return () => this.#callbacksDescarga.delete(callback)
+  }
+
   detener() {
     super.detener()
+    this.#callbacksDescarga.clear()
     this.#callbacksDeteccion.clear()
   }
 
@@ -51,7 +62,9 @@ export default class ControlGestos extends ControlConDispositivo {
     const reconocedor = this.#crearReconocedor()
     sesion.alCerrar(() => reconocedor.cerrar())
     // El modelo se descarga mientras el jugador responde al permiso
-    const carga = reconocedor.cargar()
+    const carga = reconocedor.cargar((fraccion) => {
+      for (const callback of [...this.#callbacksDescarga]) callback(fraccion)
+    })
     carga.catch(() => {}) // si falla, se informa en el await de más abajo
 
     const flujo = await this.pedirFlujo(sesion, {

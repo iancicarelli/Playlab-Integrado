@@ -1,98 +1,107 @@
 <template>
-  <div class="partida" :class="{ 'con-botones': opciones.botones }">
-    <HudJuego
-      :puntaje="puntaje"
-      :mejor="mejor"
-      :tipo="tipo"
-      :pausable="etapa === 'cuenta' || etapa === 'jugando'"
-      class="ancho"
-      @pausar="pausar"
-    />
-
-    <div class="tablero ancho" :style="{ aspectRatio: `${definicion.ancho} / ${definicion.alto}` }">
-      <div ref="contenedor" class="lienzo"></div>
-      <p v-if="etapa === 'cuenta'" class="cuenta" role="status">{{ cuenta }}</p>
-    </div>
-
-    <template v-if="controlListo && !ventana">
-      <VistaCamara
-        v-if="tipo === 'gesture'"
-        :control="control"
-        :etiquetas="opciones.etiquetas"
-        class="indicador"
+  <div class="partida" :class="{ abierta: ventana }" @click="alTocar">
+    <div class="gabinete">
+      <h1 class="letrero">{{ nombre }}</h1>
+      <HudJuego
+        :puntaje="puntaje"
+        :mejor="mejor"
+        :pausable="etapa === 'cuenta' || etapa === 'jugando'"
+        class="hud"
+        @pausar="pausar"
       />
-      <MedidorVolumen v-else-if="control.alMedir" :control="control" class="indicador medidor" />
-      <p v-else-if="tipo === 'voice'" class="indicador voz">
-        🎤 {{ ultimaOrden ?? 'Te escucho…' }}
-      </p>
-      <BotonesControl v-if="opciones.botones" :control="control" :botones="opciones.botones" />
-    </template>
 
-    <VentanaPartida
-      v-if="ventana"
-      v-bind="ventana"
-      :slug="definicion.slug"
-      :lista="cargado"
-      @avanzar="avanzar"
-    >
-      <p v-if="falloDeCarga" role="alert">
-        No se pudo cargar el juego. Revisa tu conexión y recarga la página.
-      </p>
-      <PanelControl
-        v-else-if="!controlListo && estado !== 'detenido'"
-        :estado="estado"
-        :error="error"
-        :tipo="tipo"
-        class="sin-marco"
-        @reintentar="reintentar"
-        @teclado="jugarConTeclado"
-      />
-      <template v-else>
-        <div v-if="etapa === 'resultado'">
-          <p v-if="esRecord" class="record">🏆 ¡Nueva mejor marca!</p>
-          <p class="total" data-prueba="total">{{ puntaje.toLocaleString('es') }}</p>
-          <p v-if="!esRecord">Tu mejor marca: {{ mejor.toLocaleString('es') }}</p>
-          <p v-if="guardado" class="guardado" role="status">
-            {{ MENSAJES_GUARDADO[guardado] }}
-            <router-link
-              v-if="['sin-sesion', 'vencida'].includes(guardado)"
-              :to="{ name: 'Login', query: { volver: `/juegos/${definicion.slug}` } }"
-            >
-              Iniciar sesión
-            </router-link>
+      <div class="tv">
+        <div
+          ref="contenedor"
+          class="lienzo"
+          role="img"
+          :aria-label="`${nombre}: ${definicion.objetivo}`"
+          :style="{ aspectRatio: `${definicion.ancho} / ${definicion.alto}` }"
+        ></div>
+        <p v-if="etapa === 'cuenta'" class="cuenta" role="status">{{ cuenta }}</p>
+
+        <VentanaPartida
+          v-if="ventana"
+          v-bind="ventana"
+          :slug="definicion.slug"
+          :lista="cargado"
+          class="capa"
+          @avanzar="avanzar"
+        >
+          <template v-if="tipo === 'gesture' && etapa === 'preparar' && controlListo" #antes>
+            <GuanteSaludo :escala="2" class="saludo" />
+          </template>
+
+          <p v-if="falloDeCarga" role="alert">
+            No se pudo cargar el juego. Revisa tu conexión y recarga la página.
           </p>
-        </div>
-        <ul v-else class="instrucciones">
-          <li v-for="{ icono, texto } in opciones.instrucciones" :key="texto">
-            <span aria-hidden="true">{{ icono }}</span> {{ texto }}
-          </li>
-        </ul>
-        <VistaCamara
-          v-if="tipo === 'gesture'"
-          :control="control"
-          :etiquetas="opciones.etiquetas"
-          class="camara"
-        />
-        <MedidorVolumen v-if="control.alMedir" :control="control" class="medidor" />
-        <p v-if="etapa === 'preparar' && opciones.nota" class="nota">{{ opciones.nota }}</p>
-      </template>
-    </VentanaPartida>
+          <PanelControl
+            v-else-if="!controlListo && estado !== 'detenido'"
+            :estado="estado"
+            :error="error"
+            :descarga="descarga"
+            :tipo="tipo"
+            @reintentar="reintentar"
+            @teclado="jugarConTeclado"
+          />
+          <template v-else-if="etapa === 'resultado'">
+            <p class="total" data-prueba="total">{{ marcador(puntaje) }}</p>
+            <TablaRecords v-if="records.length" :filas="records" class="tabla" />
+            <p v-else-if="!esRecord">Tu mejor marca: {{ mejor.toLocaleString('es') }}</p>
+            <p v-if="guardado" class="guardado" role="status">
+              {{ MENSAJES_GUARDADO[guardado] }}
+              <router-link
+                v-if="['sin-sesion', 'vencida'].includes(guardado)"
+                :to="{ name: 'Login', query: { volver: `/juegos/${definicion.slug}` } }"
+                class="enlace"
+              >
+                Iniciar sesión
+              </router-link>
+            </p>
+          </template>
+          <template v-else>
+            <ul class="instrucciones" :class="{ doble: opciones.instrucciones.length > 3 }">
+              <li v-for="{ dibujo, texto } in opciones.instrucciones" :key="texto">
+                <span class="dibujo"
+                  ><DibujoPixel :nombre="dibujo" :escala="escala(dibujo)"
+                /></span>
+                {{ texto }}
+              </li>
+            </ul>
+            <p v-if="etapa === 'preparar' && opciones.nota" class="nota">{{ opciones.nota }}</p>
+          </template>
+        </VentanaPartida>
+      </div>
+
+      <TableroControl
+        :control="control"
+        :tipo="tipo"
+        :opciones="opciones"
+        :listo="controlListo"
+        :ultima-orden="ultimaOrden"
+        class="mandos"
+      />
+    </div>
   </div>
 </template>
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import MedidorVolumen from '@/components/MedidorVolumen.vue'
+import DibujoPixel from '@/components/arte/DibujoPixel.vue'
+import GuanteSaludo from '@/components/arte/GuanteSaludo.vue'
 import PanelControl from '@/components/PanelControl.vue'
-import VistaCamara from '@/components/VistaCamara.vue'
+import TablaRecords from '@/components/TablaRecords.vue'
 import { useControl } from '@/composables/useControl'
 import alLevantarPalma from '@/controles/gestos/alLevantarPalma'
+import { GESTOS } from '@/controles/gestos/gestos'
+import { JUEGOS } from '@/games/catalogo'
 import { usePartida } from '@/juego/usePartida'
 import { useAudioStore } from '@/services/AudioStore'
 import { enviarPuntaje } from '@/services/cuenta'
-import BotonesControl from './BotonesControl.vue'
+import { cargarRecords, marcador } from '@/services/records'
 import HudJuego from './HudJuego.vue'
+import TableroControl from './TableroControl.vue'
 import VentanaPartida from './VentanaPartida.vue'
 
 const props = defineProps({
@@ -102,16 +111,17 @@ const props = defineProps({
 
 const MENSAJES_GUARDADO = {
   guardando: 'Guardando tu puntaje…',
-  listo: 'Puntaje guardado en el ranking.',
+  listo: 'Puntaje guardado en los récords.',
   error: 'No se pudo guardar tu puntaje. Se enviará junto con el próximo.',
-  rechazado: 'Este puntaje no es válido para el ranking.',
-  'sin-sesion': 'Entra con una cuenta y este puntaje quedará en el ranking.',
-  vencida: 'Tu sesión venció. Entra de nuevo y este puntaje quedará en el ranking.',
+  rechazado: 'Este puntaje no es válido para los récords.',
+  'sin-sesion': 'Entra con una cuenta y este puntaje quedará en los récords.',
+  vencida: 'Tu sesión venció. Entra de nuevo y este puntaje quedará en los récords.',
 }
 // Evita que una tecla o un toque del final de la partida la repita sin querer
 const ESPERA_RESULTADO = 500 // ms
 
 const router = useRouter()
+const { nombre } = JUEGOS.find(({ slug }) => slug === props.definicion.slug)
 const { playMusic, pauseMusic } = useAudioStore()
 const opciones = computed(() => props.definicion.controles[props.tipo])
 
@@ -126,6 +136,7 @@ const { etapa, cuenta, puntaje, mejor, esRecord, comenzar, pausar, reanudar, pun
   usePartida(props.definicion.slug, {
     alReiniciar: () => {
       guardado.value = null
+      records.value = []
       playMusic() // la música vuelve a empezar
       juego.reiniciar()
     },
@@ -150,6 +161,7 @@ onMounted(async () => {
     const [{ default: montarJuego }, { default: Escena }] = await Promise.all([
       import('@/juego/montarJuego'),
       props.definicion.cargarEscena(),
+      document.fonts.load("700 20px 'Pixelify Sans'"), // los juegos la usan en sus carteles
     ])
     if (desmontado) return
     juego = montarJuego(
@@ -170,9 +182,11 @@ onBeforeUnmount(() => {
 })
 
 // --- Control ---
-const { control, estado, error, usar, reintentar } = useControl()
+const { control, estado, error, descarga, usar, reintentar } = useControl()
 const controlListo = computed(() => estado.value === 'listo')
 const ultimaOrden = ref(null)
+// Los guantes son más grandes que los íconos: así quedan parejos
+const escala = (dibujo) => (dibujo in GESTOS ? 1 : 2)
 
 watch(
   () => props.tipo,
@@ -210,17 +224,21 @@ function avanzar() {
   }
 }
 
-const TITULOS = {
-  preparar: ['Cómo se juega', 'Empezar'],
+const TITULOS = computed(() => ({
+  preparar: [
+    props.tipo === 'gesture' ? 'Levanta la palma para empezar' : 'Cómo se juega',
+    'Empezar',
+  ],
   pausa: ['Pausa', 'Continuar'],
-  resultado: ['Fin de la partida', 'Jugar otra vez'],
-}
+  resultado: [esRecord.value ? '¡Nueva marca!' : 'Fin de la partida', 'Jugar otra vez'],
+}))
 
 const ventana = computed(() => {
-  if (!TITULOS[etapa.value]) return null
-  const [titulo, accion] = TITULOS[etapa.value]
+  if (!TITULOS.value[etapa.value]) return null
+  const [titulo, accion] = TITULOS.value[etapa.value]
   const puedeAvanzar = controlListo.value && !falloDeCarga.value
-  const ayuda = props.tipo === 'gesture' ? 'También puedes levantar la palma' : opciones.value.ayuda
+  const conPalma = props.tipo === 'gesture' && etapa.value !== 'preparar'
+  const ayuda = conPalma ? 'También puedes levantar la palma' : opciones.value.ayuda
   return { titulo, accion: puedeAvanzar ? accion : null, ayuda }
 })
 
@@ -235,6 +253,11 @@ watch(
   },
   { immediate: true },
 )
+
+// Con la ventana abierta, tocar en cualquier parte equivale al botón principal
+function alTocar(evento) {
+  if (ventana.value?.accion && !evento.target.closest('button, a, input')) avanzar()
+}
 
 function alPresionar(evento) {
   if (evento.repeat) return
@@ -257,132 +280,261 @@ onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', alOcultar)
 })
 
-// --- Ranking ---
+// --- Récords ---
 const guardado = ref(null)
+const records = ref([])
 
 let envio = 0
 
 async function guardarPuntaje(total) {
-  if (total === 0) return
   const actual = ++envio
-  guardado.value = 'guardando'
-  const resultado = await enviarPuntaje(props.definicion.slug, total)
-  // Si ya empezó otra partida, el aviso no corresponde
-  if (actual === envio && etapa.value === 'resultado') guardado.value = resultado
+  // Si ya empezó otra partida, el resultado no corresponde
+  const vigente = () => actual === envio && etapa.value === 'resultado'
+
+  if (total > 0) {
+    guardado.value = 'guardando'
+    const resultado = await enviarPuntaje(props.definicion.slug, total)
+    if (vigente()) guardado.value = resultado
+  }
+  // Sin conexión, el resultado se muestra sin la tabla
+  const filas = await cargarRecords(props.definicion.slug, 3).catch(() => [])
+  if (vigente()) records.value = filas
 }
 </script>
 
 <style scoped>
+/* Todo cabe en 1280×720 con el juego al doble de su tamaño (768×512) */
 .partida {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 100dvh;
-  padding: 0.75rem;
-  background: rgb(0 0 0 / 0.6);
-}
-
-/* El tablero nunca supera su tamaño original ni el alto de la pantalla */
-.ancho {
-  width: min(100%, 776px, calc((100dvh - var(--reserva, 6rem)) * 1.5));
-}
-
-/* Los botones van debajo del tablero y también deben caber */
-.con-botones {
-  --reserva: 11rem;
-}
-
-.partida .hud {
-  width: min(100%, 776px);
-}
-
-.tablero {
-  position: relative;
-  border: 4px solid #84cc16;
-  background: #111;
-}
-
-.lienzo {
-  position: absolute;
-  inset: 0;
-}
-
-.cuenta {
-  position: absolute;
-  inset: 0;
+  --tv: min(768px, 100vw - 54px, (100dvh - 208px) * 1.5);
   display: grid;
-  place-items: center;
-  font-size: 6rem;
-  font-weight: 800;
-  text-shadow: 0 4px 0 #000;
+  height: 100dvh;
+  overflow-y: auto;
+  background: var(--ambiente);
+  touch-action: none;
 }
 
-.indicador {
-  width: 10rem;
-  border: 2px solid #84cc16;
-  border-radius: 0.5rem;
+/* Con la ventana abierta la página se puede desplazar */
+.abierta {
+  touch-action: auto;
 }
 
-.medidor {
-  width: 10rem;
-}
-
-.voz {
-  padding: 0.5rem;
-  background: rgb(0 0 0 / 0.7);
-  text-align: center;
-  text-transform: capitalize;
-}
-
-/* Al lado del tablero si hay espacio; si no, debajo */
-@media (min-width: 72rem), (orientation: landscape) and (max-height: 30rem) {
-  .indicador {
-    position: absolute;
-    top: 0.75rem;
-    right: 0.75rem;
+@media (min-width: 1206px) and (min-height: 976px) {
+  .partida {
+    --tv: 1152px;
   }
 }
 
-section.sin-marco {
-  padding: 0;
-  background: none;
+.gabinete {
+  width: calc(var(--tv) + 54px);
+  margin: auto;
+  padding-inline: 21px;
+  border: solid var(--color-noche0);
+  border-width: 3px 3px 0;
+  background: var(--cuerpo);
+  box-shadow:
+    inset 9px 0 var(--luz),
+    inset -9px 0 var(--sombra);
 }
 
-.camara {
-  width: 12rem;
-  border-radius: 0.5rem;
+.letrero {
+  padding: 6px 12px 12px;
+  border: solid var(--color-noche0);
+  border-width: 0 3px;
+  background: var(--letrero);
+  box-shadow: inset 0 -6px var(--letrero-sombra);
+  color: var(--color-noche0);
+  font-size: 28px;
+  line-height: 1;
+  text-align: center;
+}
+
+/* El juego y la ventana comparten la celda: si la ventana es más alta, la pantalla crece */
+.tv {
+  display: grid;
+  border: 3px solid var(--color-noche0);
+  background: var(--color-noche0);
+}
+
+.tv > * {
+  grid-area: 1 / 1;
+}
+
+.lienzo {
+  align-self: start;
+  overflow: hidden;
+}
+
+.cuenta {
+  display: grid;
+  place-items: center;
+  color: var(--color-amarillo);
+  font: 72px/1 var(--font-marcador);
+  text-shadow: 6px 6px 0 var(--color-noche0);
+}
+
+.capa {
+  place-self: center;
+}
+
+.mandos {
+  min-height: 87px;
+  padding-block: 6px;
+}
+
+.saludo {
+  margin-bottom: -4px;
 }
 
 .instrucciones {
   display: grid;
-  gap: 0.35rem;
+  gap: 8px 18px;
   text-align: left;
 }
 
-.record {
-  font-weight: 700;
-  color: #facc15;
+.doble {
+  grid-template-columns: repeat(2, auto);
+}
+
+.instrucciones li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  line-height: 1.3;
+}
+
+.dibujo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
 }
 
 .total {
-  font-size: 3rem;
-  font-weight: 800;
-  line-height: 1.2;
+  color: var(--color-amarillo);
+  font: clamp(24px, 4vw, 36px) / 1 var(--font-marcador);
 }
 
-.guardado {
-  margin-top: 0.5rem;
-  font-size: 0.875rem;
+.tabla {
+  --letra: 12px;
+  --aire: 8px;
 }
 
-.guardado a {
-  text-decoration: underline;
+.guardado,
+.nota {
+  font-size: 15px;
 }
 
 .nota {
-  font-size: 0.8rem;
-  color: #d1d5db;
+  color: var(--color-lavanda);
+}
+
+/* Teléfono: la máquina ocupa toda la pantalla y el tablero, lo que queda bajo el juego */
+@media (max-width: 620px) {
+  .partida {
+    --tv: 100vw;
+  }
+
+  .gabinete {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .letrero {
+    border: 0;
+  }
+
+  .tv {
+    border-width: 3px 0;
+  }
+
+  .mandos {
+    --camara: min(262px, max(120px, (100dvh - 500px) * 1.33));
+    flex: 1 0 auto;
+    flex-direction: column;
+    padding: 18px 24px;
+    background: var(--cuerpo);
+    box-shadow:
+      inset 0 6px var(--luz),
+      inset 9px 0 var(--luz),
+      inset -9px 0 var(--sombra);
+    text-align: center;
+  }
+
+  .mandos :deep(.vista) {
+    flex: none;
+    flex-direction: column;
+  }
+
+  .mandos :deep(.textos) {
+    flex: none;
+    width: 100%;
+  }
+
+  .mandos :deep(figcaption) {
+    text-align: left;
+  }
+}
+
+/* Teléfono de lado: el tablero va junto al juego */
+@media (orientation: landscape) and (max-height: 500px) {
+  .partida {
+    --tv: min((100dvh - 6px) * 1.5, 100vw - 240px);
+  }
+
+  .gabinete {
+    display: grid;
+    grid-template: 'tv letrero' auto 'tv hud' auto 'tv mandos' 1fr / var(--tv) minmax(0, 1fr);
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .tv {
+    grid-area: tv;
+    border-width: 3px 3px 3px 0;
+  }
+
+  .letrero {
+    grid-area: letrero;
+    border: 0;
+    font-size: 22px;
+  }
+
+  .hud {
+    grid-area: hud;
+  }
+
+  .mandos {
+    grid-area: mandos;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    text-align: center;
+  }
+
+  .mandos :deep(.vista) {
+    flex: none;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .mandos :deep(.textos) {
+    flex: none;
+    width: 100%;
+  }
+
+  .mandos :deep(.botones-control button) {
+    width: 60px;
+    height: 58px;
+  }
 }
 </style>

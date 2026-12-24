@@ -12,8 +12,7 @@ export const JUEGOS = [
     id: 1,
     slug: 'dino-rush',
     nombre: 'Dino Rush',
-    icono: '🦖',
-    descripcion: 'Corre y salta con el dinosaurio',
+    descripcion: 'Salta los cactus del desierto volcánico',
     controles: ['keyboard', 'voice', 'gesture'],
     pagina: () => import('@/games/dino-rush/PaginaDino.vue'),
   },
@@ -21,28 +20,25 @@ export const JUEGOS = [
     id: 2,
     slug: 'snake-eater',
     nombre: 'Snake Eater',
-    icono: '🐍',
-    descripcion: 'Come y crece sin chocarte',
+    descripcion: 'Come, crece y no te muerdas la cola',
     controles: ['keyboard', 'voice', 'gesture'],
     pagina: () => import('@/games/snake-eater/PaginaSnake.vue'),
-  },
-  {
-    id: 3,
-    slug: 'simon-gesture',
-    nombre: 'Simon Gesture',
-    icono: '🎨',
-    descripcion: 'Memoriza y repite la secuencia',
-    controles: ['gesture', 'keyboard'],
-    pagina: () => import('@/games/simon-gesture/PaginaSimon.vue'),
   },
   {
     id: 4,
     slug: 'ufo-evader',
     nombre: 'UFO Evader',
-    icono: '🛸',
-    descripcion: 'Esquiva los obstáculos espaciales',
+    descripcion: 'Esquiva los asteroides con tu nave',
     controles: ['keyboard', 'voice', 'gesture'],
     pagina: () => import('@/games/ufo-evader/PaginaUfo.vue'),
+  },
+  {
+    id: 3,
+    slug: 'simon-gesture',
+    nombre: 'Simon Gesture',
+    descripcion: 'Memoriza los gestos y repítelos',
+    controles: ['gesture', 'keyboard'],
+    pagina: () => import('@/games/simon-gesture/PaginaSimon.vue'),
   },
 ]
 
@@ -50,7 +46,12 @@ export const JUEGOS = [
 export const GAME_IDS = Object.fromEntries(JUEGOS.map(({ slug, id }) => [slug, id]))
 
 /** Dos rutas por juego: `<slug>` para elegir el control y `<slug>-jugar` para la partida. */
-export const RUTAS_JUEGOS = JUEGOS.flatMap(({ slug, pagina }) => [
-  { path: `/juegos/${slug}`, name: slug, component: pagina },
-  { path: `/juegos/${slug}/jugar`, name: `${slug}-jugar`, component: pagina },
+export const RUTAS_JUEGOS = JUEGOS.flatMap(({ slug, nombre, pagina }) => [
+  { path: `/juegos/${slug}`, name: slug, component: pagina, meta: { titulo: nombre } },
+  {
+    path: `/juegos/${slug}/jugar`,
+    name: `${slug}-jugar`,
+    component: pagina,
+    meta: { titulo: `Jugar ${nombre}` },
+  },
 ])

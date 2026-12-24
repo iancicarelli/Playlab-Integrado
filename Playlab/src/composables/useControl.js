@@ -4,13 +4,14 @@ import { onScopeDispose, ref, shallowRef } from 'vue'
  * Usa un control de `src/controles/` en un componente y garantiza su apagado: al desmontarlo o al
  * cambiar de control se cierran la cámara y el micrófono.
  *
- *   const { control, estado, error, usar, reintentar } = useControl()
+ *   const { control, estado, error, descarga, usar, reintentar } = useControl()
  *   usar(new ControlGestos({ palma: 'arriba' }))
  */
 export function useControl() {
   const control = shallowRef(null)
   const estado = ref('detenido')
   const error = shallowRef(null)
+  const descarga = ref(0) // de 0 a 1: solo los gestos descargan algo
 
   function detener() {
     control.value?.detener()
@@ -22,6 +23,8 @@ export function useControl() {
   function usar(nuevo) {
     detener()
     control.value = nuevo
+    descarga.value = 0
+    nuevo.alDescargar?.((fraccion) => (descarga.value = fraccion))
     nuevo.alCambiarEstado((nuevoEstado, nuevoError) => {
       estado.value = nuevoEstado
       error.value = nuevoError
@@ -33,5 +36,5 @@ export function useControl() {
 
   onScopeDispose(detener)
 
-  return { control, estado, error, usar, reintentar, detener }
+  return { control, estado, error, descarga, usar, reintentar, detener }
 }

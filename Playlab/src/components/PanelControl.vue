@@ -1,16 +1,26 @@
 <template>
-  <section class="panel" :role="estado === 'error' ? 'alert' : 'status'">
-    <h2>{{ aviso.titulo }}</h2>
+  <section class="panel-control" :role="estado === 'error' ? 'alert' : 'status'">
+    <h3>{{ aviso.titulo }}</h3>
     <p>{{ aviso.texto }}</p>
+    <div v-if="estado === 'cargando'" class="descarga">
+      <!-- Fuera del aviso: leer cada porcentaje en voz alta sería molesto -->
+      <progress :value="descarga" max="1" aria-label="Descarga" aria-live="off"></progress>
+      <span aria-hidden="true">{{ avance }}</span>
+    </div>
     <div class="acciones">
-      <button v-if="puedeReintentar" type="button" @click="$emit('reintentar')">Reintentar</button>
-      <button type="button" @click="$emit('teclado')">Jugar con teclado o táctil</button>
+      <button v-if="puedeReintentar" type="button" class="boton" @click="$emit('reintentar')">
+        Reintentar
+      </button>
+      <button type="button" class="boton dos" @click="$emit('teclado')">
+        Jugar con teclado o táctil
+      </button>
     </div>
   </section>
 </template>
 
 <script setup>
 import { computed } from 'vue'
+import { PESO_TOTAL } from '@/controles/gestos/descarga'
 
 const props = defineProps({
   /** 'permiso', 'cargando', 'calibrando' o 'error' */
@@ -19,6 +29,8 @@ const props = defineProps({
   error: { type: Error, default: null },
   /** 'gesture' o 'voice' */
   tipo: { type: String, required: true },
+  /** Parte descargada del reconocimiento de gestos, de 0 a 1 */
+  descarga: { type: Number, default: 0 },
 })
 defineEmits(['reintentar', 'teclado'])
 
@@ -29,7 +41,7 @@ const aviso = computed(() => {
     case 'cargando':
       return {
         titulo: 'Preparando los gestos…',
-        texto: 'La primera vez puede tardar un poco: se descarga el reconocimiento de manos.',
+        texto: 'La primera vez se descarga el reconocimiento de manos.',
       }
     case 'calibrando':
       return { titulo: 'Guarda silencio un momento', texto: 'Se está midiendo el ruido del lugar.' }
@@ -46,6 +58,13 @@ const aviso = computed(() => {
   }
 })
 
+const enMegas = (bytes) => Math.round(bytes / 1e6)
+const avance = computed(() =>
+  props.descarga < 1
+    ? `${enMegas(props.descarga * PESO_TOTAL)} de ${enMegas(PESO_TOTAL)} MB`
+    : 'Casi listo…',
+)
+
 // Con estos errores, repetir el intento no cambia nada
 const puedeReintentar = computed(
   () =>
@@ -54,37 +73,46 @@ const puedeReintentar = computed(
 </script>
 
 <style scoped>
-.panel {
-  max-width: 28rem;
-  padding: 2rem;
-  border-radius: 1rem;
-  background: rgb(0 0 0 / 0.8);
-  color: #fff;
+.panel-control {
+  display: grid;
+  gap: 14px;
   text-align: center;
 }
 
-h2 {
-  font-size: 1.5rem;
-  font-weight: 700;
+h3 {
+  font-size: 24px;
 }
 
-p {
-  margin: 0.75rem 0 1.5rem;
+.descarga {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+
+progress {
+  width: 100%;
+  height: 24px;
+  appearance: none;
+  border: 3px solid var(--color-lavanda);
+  background: var(--color-noche2);
+}
+
+progress::-webkit-progress-bar {
+  background: var(--color-noche2);
+}
+
+progress::-webkit-progress-value {
+  background: var(--color-verde3);
+}
+
+progress::-moz-progress-bar {
+  background: var(--color-verde3);
 }
 
 .acciones {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.75rem;
-}
-
-button {
-  padding: 0.6rem 1.25rem;
-  border-radius: 9999px;
-  background: #fff;
-  color: #15803d;
-  font-weight: 600;
-  cursor: pointer;
+  gap: 12px;
 }
 </style>

@@ -1,25 +1,16 @@
 <!-- Inicio de sesión y registro: comparten formulario -->
 <template>
-  <main
-    class="flex min-h-screen flex-col items-center justify-center bg-linear-to-br from-purple-700 via-indigo-600 to-purple-800 p-6 text-white"
-  >
-    <RouterLink
-      :to="volver"
-      class="absolute top-6 left-6 rounded-2xl bg-white px-4 py-2 font-semibold text-purple-700 shadow-md transition hover:scale-105"
-    >
-      ← Volver
-    </RouterLink>
-
-    <div class="w-full max-w-sm rounded-2xl bg-white/15 p-8 shadow-xl backdrop-blur-md">
-      <h1 class="mb-6 text-center text-3xl font-bold">
-        {{ registro ? 'Crear cuenta' : 'Iniciar sesión' }}
-      </h1>
-      <p v-if="hayPendientes" class="mb-4 text-center text-sm">
+  <main class="sala" :style="{ backgroundImage: fondoMuro() }">
+    <BarraSitio />
+    <div class="panel ficha">
+      <DibujoPixel nombre="palma" :escala="2" class="mx-auto" />
+      <h1>{{ registro ? 'Crear cuenta' : 'Iniciar sesión' }}</h1>
+      <p v-if="hayPendientes" class="text-amarillo">
         Al entrar se guardará el puntaje que acabas de lograr.
       </p>
 
-      <form class="flex flex-col gap-4" @submit.prevent="enviar">
-        <label class="flex flex-col gap-1">
+      <form class="grid gap-4 text-left" @submit.prevent="enviar">
+        <label class="grid gap-1.5 font-bold">
           Nombre de usuario
           <input
             v-model.trim="usuario"
@@ -30,12 +21,12 @@
             required
             :pattern="registro ? REGLAS.usuario.patron : null"
             :title="registro ? REGLAS.usuario.texto : null"
-            :class="CAMPO"
+            class="campo"
           />
-          <small v-if="errores.username" class="text-red-200">{{ errores.username }}</small>
-          <small v-else-if="registro" class="opacity-80">{{ REGLAS.usuario.texto }}</small>
+          <small v-if="errores.username" class="error">{{ errores.username }}</small>
+          <small v-else-if="registro" class="pista">{{ REGLAS.usuario.texto }}</small>
         </label>
-        <label class="flex flex-col gap-1">
+        <label class="grid gap-1.5 font-bold">
           Contraseña
           <input
             v-model="clave"
@@ -44,41 +35,37 @@
             required
             :minlength="registro ? REGLAS.clave.minimo : null"
             :maxlength="registro ? REGLAS.clave.maximo : null"
-            :class="CAMPO"
+            class="campo"
           />
-          <small v-if="errores.password" class="text-red-200">{{ errores.password }}</small>
-          <small v-else-if="registro" class="opacity-80">{{ REGLAS.clave.texto }}</small>
+          <small v-if="errores.password" class="error">{{ errores.password }}</small>
+          <small v-else-if="registro" class="pista">{{ REGLAS.clave.texto }}</small>
         </label>
-        <label v-if="registro" class="flex flex-col gap-1">
+        <label v-if="registro" class="grid gap-1.5 font-bold">
           Repetir contraseña
           <input
             v-model="repetida"
             type="password"
             autocomplete="new-password"
             required
-            :class="CAMPO"
+            class="campo"
           />
         </label>
-        <p v-if="registro" class="text-sm opacity-80">
+        <p v-if="registro" class="pista">
           Guarda bien la contraseña: no se pide correo, así que no se puede recuperar.
         </p>
 
-        <p v-if="error" role="alert" class="text-center text-sm text-red-200">{{ error }}</p>
+        <p v-if="error" role="alert" class="error text-center">{{ error }}</p>
 
-        <button
-          type="submit"
-          :disabled="enviando"
-          class="cursor-pointer rounded-lg bg-white py-2 font-bold text-purple-700 shadow-md transition hover:scale-105 disabled:cursor-wait disabled:opacity-60"
-        >
+        <button type="submit" :disabled="enviando" class="boton">
           {{ enviando ? 'Un momento…' : registro ? 'Crear cuenta' : 'Entrar' }}
         </button>
       </form>
 
-      <p class="mt-4 text-center text-sm">
+      <p>
         {{ registro ? '¿Ya tienes cuenta?' : '¿No tienes cuenta?' }}
         <RouterLink
           :to="{ name: registro ? 'Login' : 'Register', query: $route.query }"
-          class="underline"
+          class="enlace"
         >
           {{ registro ? 'Inicia sesión' : 'Regístrate' }}
         </RouterLink>
@@ -90,11 +77,11 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { fondoMuro } from '@/arte/sala'
+import DibujoPixel from '@/components/arte/DibujoPixel.vue'
+import BarraSitio from '@/components/BarraSitio.vue'
 import { REGLAS, entrar, registrar } from '@/services/cuenta'
 import { pendientes } from '@/services/puntajesPendientes'
-
-const CAMPO =
-  'rounded-lg border border-white/30 bg-white/20 px-4 py-2 text-white focus:ring-2 focus:ring-white/70 focus:outline-none'
 
 const route = useRoute()
 const router = useRouter()
@@ -140,3 +127,36 @@ async function enviar() {
   }
 }
 </script>
+
+<style scoped>
+.sala {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding-bottom: 32px;
+}
+
+.ficha {
+  display: grid;
+  gap: 16px;
+  width: min(420px, 100% - 32px);
+  margin: auto;
+  padding: 24px;
+  text-align: center;
+}
+
+h1 {
+  font-size: 36px;
+}
+
+.pista {
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--color-lavanda);
+}
+
+.error {
+  font-size: 15px;
+  color: var(--color-rosa2);
+}
+</style>
